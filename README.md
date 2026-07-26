@@ -113,10 +113,12 @@ Every value is pre-filled with a working default except one — set `OPENAI_API_
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | — | **Required** |
-| `PORT` | `8000` | Must match the client's `VITE_API_URL` |
-| `CLIENT_ORIGIN` | any localhost port | Comma-separated allowed origins |
-| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Matches `docker-compose.yml` |
-| `QDRANT_URL` / `QDRANT_COLLECTION` | `http://127.0.0.1:6333` / `documents` | Matches `docker-compose.yml` |
+| `PORT` | `8000` | Must match the client's `VITE_API_URL` locally |
+| `CLIENT_ORIGIN` | any localhost port | Comma-separated allowed origins (set to Vercel URL in prod) |
+| `REDIS_URL` | — | Optional; overrides host/port when set |
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Docker Compose Redis (use hostname `redis` inside Compose) |
+| `QDRANT_URL` / `QDRANT_COLLECTION` | `http://127.0.0.1:6333` / `documents` | Docker Qdrant (`http://qdrant:6333` inside Compose) |
+| `QDRANT_API_KEY` | — | Only if your self-hosted Qdrant enables auth |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | `text-embedding-3-small` / `1536` | Dimensions must match the model |
 | `CHAT_MODEL` | `gpt-4o` | Query expansion, HyDE, final answer |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `800` / `200` | Characters |
@@ -158,6 +160,66 @@ Open http://localhost:5173.
 
 ---
 
+## Deploy (Vercel frontend + Docker backend)
+
+Redis and Qdrant stay on **Docker** (no managed Redis / Qdrant Cloud). The Express API + workers can run on the host or as a Compose service. The React app still deploys to Vercel.
+
+### 1. Start Redis + Qdrant (Docker)
+
+```bash
+cd server
+cp .env.template .env   # set OPENAI_API_KEY
+npm run services:up     # qdrant :6333, redis :6379, redis-insight :5540
+```
+
+### 2. Run the API (pick one)
+
+**Option A — on the host (good for Railway Node service or a VPS):**
+
+```bash
+cd server
+npm install
+npm run start:all       # API + workers; needs Docker Redis/Qdrant reachable
+```
+
+Point env at Docker on the same machine:
+
+| Variable | Value |
+| --- | --- |
+| `OPENAI_API_KEY` | your key |
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` |
+| `QDRANT_URL` | `http://127.0.0.1:6333` |
+| `CLIENT_ORIGIN` | your Vercel URL(s), comma-separated |
+| `QDRANT_COLLECTION` | `documents` |
+
+**Option B — API also in Docker:**
+
+```bash
+cd server
+docker compose --profile app up -d --build
+```
+
+Compose sets `REDIS_HOST=redis` and `QDRANT_URL=http://qdrant:6333` for the `api` service. Still set `OPENAI_API_KEY` and `CLIENT_ORIGIN` in `server/.env`.
+
+Confirm `GET http://localhost:8000/health` → `{ "status": "ok" }`. Expose that port publicly (Railway domain, reverse proxy, etc.) for Vercel.
+
+### 3. Frontend on Vercel
+
+1. Import the repo with **Root Directory** = `client`.
+2. Set `VITE_API_URL` to your public API URL (no trailing slash), e.g. `https://api.yourdomain.com`.
+3. Deploy, then ensure the backend `CLIENT_ORIGIN` matches the Vercel URL.
+
+### Local vs production
+
+| | Local | Production |
+| --- | --- | --- |
+| Client | `VITE_API_URL=http://localhost:8000` | Vercel env → public API URL |
+| API CORS | unset (localhost allowed) | `CLIENT_ORIGIN=https://….vercel.app` |
+| Redis / Qdrant | `npm run services:up` (Docker) | same Docker images (Compose / host Docker) |
+| API process | `npm run dev` + `npm run worker` | `npm run start:all` or Compose `api` profile |
+
+---
+
 ## Useful endpoints
 
 | Method | Path | Purpose |
@@ -183,9 +245,10 @@ A completed query returns the answer plus, for each source chunk, its `citation`
 | Script | Does |
 | --- | --- |
 | `npm run dev` | Express API with nodemon |
-| `npm start` | Express API |
-| `npm run worker` | BullMQ workers |
-| `npm run services:up` / `services:down` | Docker Compose up/down |
+| `npm start` | Express API only |
+| `npm run start:all` | API + workers (production / Docker) |
+| `npm run worker` | BullMQ workers only |
+| `npm run services:up` / `services:down` | Docker Compose Redis + Qdrant (+ optional `api` profile) |
 
 **client**
 

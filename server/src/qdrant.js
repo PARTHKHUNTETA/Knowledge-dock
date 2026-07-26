@@ -4,7 +4,10 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { config } from "./config.js";
 
-export const qdrant = new QdrantClient({ url: config.qdrant.url });
+export const qdrant = new QdrantClient({
+  url: config.qdrant.url,
+  ...(config.qdrant.apiKey ? { apiKey: config.qdrant.apiKey } : {}),
+});
 
 /**
  * Create the collection if it doesn't already exist.

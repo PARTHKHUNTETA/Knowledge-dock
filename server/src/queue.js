@@ -2,11 +2,8 @@ import { Queue } from "bullmq";
 import { config, INDEXING_QUEUE, QUERY_QUEUE } from "./config.js";
 
 // BullMQ needs `maxRetriesPerRequest: null` on the connection it uses.
-export const connection = {
-  host: config.redis.host,
-  port: config.redis.port,
-  maxRetriesPerRequest: null,
-};
+// Built in config from REDIS_URL or REDIS_HOST/PORT.
+export const connection = config.redis;
 
 export const indexingQueue = new Queue(INDEXING_QUEUE, { connection });
 export const queryQueue = new Queue(QUERY_QUEUE, { connection });

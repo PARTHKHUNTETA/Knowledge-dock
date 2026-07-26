@@ -29,7 +29,40 @@ services:
     depends_on:
       - redis
 
+  # Full backend (API + workers). Use with:
+  #   docker compose --profile app up -d --build
+  # Point Vercel VITE_API_URL at this host's public URL / Railway domain.
+  api:
+    profiles: ["app"]
+    build: .
+    container_name: chat-rag-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-documents}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      CHAT_MODEL: ${CHAT_MODEL:-gpt-4o}
+      CHUNK_SIZE: ${CHUNK_SIZE:-800}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-200}
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-20}
+      RRF_K: ${RRF_K:-40}
+      RETRIEVAL_FINAL_K: ${RETRIEVAL_FINAL_K:-10}
+    volumes:
+      - api_uploads:/app/uploads
+    depends_on:
+      - redis
+      - qdrant
+
 volumes:
   qdrant_data:
   redis_data:
   redis_insight_data:
+  api_uploads:

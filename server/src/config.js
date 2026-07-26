@@ -1,13 +1,36 @@
 import "dotenv/config";
 
-export const config = {
-  port: Number(process.env.PORT) || 8000,
-  redis: {
+/**
+ * BullMQ/ioredis connection options. Railway Redis provides REDIS_URL
+ * (redis:// or rediss://); local docker-compose uses REDIS_HOST/PORT.
+ */
+function redisConnectionFromEnv() {
+  const url = process.env.REDIS_URL;
+  if (url) {
+    const parsed = new URL(url);
+    return {
+      host: parsed.hostname,
+      port: Number(parsed.port) || 6379,
+      username: parsed.username || undefined,
+      password: parsed.password || undefined,
+      tls: parsed.protocol === "rediss:" ? {} : undefined,
+      maxRetriesPerRequest: null,
+    };
+  }
+
+  return {
     host: process.env.REDIS_HOST || "127.0.0.1",
     port: Number(process.env.REDIS_PORT) || 6379,
-  },
+    maxRetriesPerRequest: null,
+  };
+}
+
+export const config = {
+  port: Number(process.env.PORT) || 8000,
+  redis: redisConnectionFromEnv(),
   qdrant: {
     url: process.env.QDRANT_URL || "http://127.0.0.1:6333",
+    apiKey: process.env.QDRANT_API_KEY || undefined,
     collection: process.env.QDRANT_COLLECTION || "documents",
   },
   openai: {

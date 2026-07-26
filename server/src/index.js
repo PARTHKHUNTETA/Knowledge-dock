@@ -3,18 +3,19 @@ import cors from "cors";
 import { createBullBoard } from "@bull-board/api";
 import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
 import { ExpressAdapter } from "@bull-board/express";
+import { config } from "./config.js";
 import { indexingQueue as indexingJob, queryQueue as queryJob } from "./queue.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import indexRoutes from "./routes/indexRoutes.js";
 import queryRoutes from "./routes/queryRoutes.js";
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 
 app.disable("x-powered-by");
-// CLIENT_ORIGIN accepts a comma-separated list. Without it, allow any localhost
-// port so a Vite dev server that falls back to :5174 (because :5173 was taken)
-// still passes preflight instead of failing the JSON routes with a CORS error.
+// CLIENT_ORIGIN accepts a comma-separated list (e.g. your Vercel production
+// URL plus preview URLs). Without it, allow any localhost port so a Vite
+// dev server that falls back to :5174 still passes preflight.
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN

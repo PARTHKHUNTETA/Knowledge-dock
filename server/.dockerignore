@@ -1,0 +1,11 @@
+# Ignore build context noise; keep image lean.
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.template
+uploads/*
+!uploads/.gitkeep
+Dockerfile
+.dockerignore
+railway.toml
