@@ -3,25 +3,38 @@ import "dotenv/config";
 /**
  * BullMQ/ioredis connection options. Railway Redis provides REDIS_URL
  * (redis:// or rediss://); local docker-compose uses REDIS_HOST/PORT.
+ *
+ * connectTimeout + limited retries avoid hanging HTTP requests forever when
+ * Redis is unreachable (common misconfig on Railway: defaulting to 127.0.0.1).
  */
 function redisConnectionFromEnv() {
+  const base = {
+    maxRetriesPerRequest: null, // required by BullMQ
+    connectTimeout: 10_000,
+    enableOfflineQueue: false,
+    retryStrategy(times) {
+      if (times > 3) return null; // stop reconnecting; surface the error
+      return Math.min(times * 200, 1000);
+    },
+  };
+
   const url = process.env.REDIS_URL;
   if (url) {
     const parsed = new URL(url);
     return {
+      ...base,
       host: parsed.hostname,
       port: Number(parsed.port) || 6379,
       username: parsed.username || undefined,
       password: parsed.password || undefined,
       tls: parsed.protocol === "rediss:" ? {} : undefined,
-      maxRetriesPerRequest: null,
     };
   }
 
   return {
+    ...base,
     host: process.env.REDIS_HOST || "127.0.0.1",
     port: Number(process.env.REDIS_PORT) || 6379,
-    maxRetriesPerRequest: null,
   };
 }
 
