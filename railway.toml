@@ -1,0 +1,12 @@
+# Monorepo: build context is the repo root; Dockerfile lives under server/.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "server/Dockerfile"
+watchPatterns = ["server/**"]
+
+[deploy]
+# CMD in the Dockerfile already runs start:all; this keeps Railway aligned.
+startCommand = "npm run start:all"
+healthcheckPath = "/health"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"

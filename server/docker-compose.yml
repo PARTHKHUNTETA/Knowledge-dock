@@ -34,7 +34,9 @@ services:
   # Point Vercel VITE_API_URL at this host's public URL / Railway domain.
   api:
     profiles: ["app"]
-    build: .
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
     container_name: chat-rag-api
     restart: unless-stopped
     ports:

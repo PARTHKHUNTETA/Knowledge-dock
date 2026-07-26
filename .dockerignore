@@ -1,0 +1,16 @@
+# Context is the repo root (Railway + Compose). Keep the image lean.
+.git
+.cursor
+**/.env
+**/.env.*
+!**/.env.template
+**/node_modules
+**/dist
+**/build
+**/.vite
+client
+server/uploads
+server/Dockerfile
+server/.dockerignore
+*.md
+.DS_Store

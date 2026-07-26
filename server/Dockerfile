@@ -1,8 +1,11 @@
+# Built with context = repository root (Railway default for monorepos).
+# Local: docker compose --profile app up --build (see server/docker-compose.yml)
+
 FROM node:20-bookworm-slim
 
 WORKDIR /app
 
-# Native deps for some extractors (e.g. word-extractor / canvas-adjacent packages).
+# Native deps for some extractors (e.g. word-extractor).
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -11,10 +14,10 @@ RUN apt-get update \
     g++ \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json ./
+COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY src ./src
+COPY server/src ./src
 RUN mkdir -p uploads
 
 ENV NODE_ENV=production

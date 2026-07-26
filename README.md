@@ -176,6 +176,8 @@ npm run services:up     # qdrant :6333, redis :6379, redis-insight :5540
 
 **Option A — on the host (good for Railway Node service or a VPS):**
 
+On Railway: leave **Root Directory** empty (repo root), Dockerfile path `server/Dockerfile` (see root `railway.toml`). Do not set Root Directory to `server` — the image copies from `server/…` relative to the repo root.
+
 ```bash
 cd server
 npm install
