@@ -1,0 +1,43 @@
+# --- Secrets ---
+# .env holds the OpenAI API key. .env.template is committed instead.
+.env
+.env.*
+!.env.template
+!.env.example
+
+# --- Dependencies ---
+node_modules/
+.pnp
+.pnp.js
+
+# --- Build output ---
+dist/
+build/
+.vite/
+
+# --- Uploaded source files ---
+# Documents and transcripts users index; the extracted vectors live in Qdrant.
+server/uploads/
+
+# --- Logs ---
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Test / coverage ---
+coverage/
+.nyc_output/
+
+# --- Editor and tooling ---
+.vscode/
+.idea/
+.qodo/
+*.swp
+
+# --- OS ---
+.DS_Store
+.DS_Store?
+Thumbs.db

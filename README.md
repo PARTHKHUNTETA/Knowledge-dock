@@ -103,37 +103,28 @@ This brings up Qdrant (`:6333`), Redis (`:6379`), and RedisInsight (`:5540`).
 
 ### 2. Configure the server
 
-Create `server/.env`:
-
-```ini
-# Express
-PORT=8000
-
-# Redis (BullMQ backing store)
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-
-# Qdrant
-QDRANT_URL=http://127.0.0.1:6333
-QDRANT_COLLECTION=documents
-
-# OpenAI
-OPENAI_API_KEY=sk-...
-EMBEDDING_MODEL=text-embedding-3-small
-EMBEDDING_DIMENSIONS=1536
-CHAT_MODEL=gpt-4o
-
-# Chunking
-CHUNK_SIZE=800
-CHUNK_OVERLAP=200
-
-# Retrieval
-RETRIEVAL_TOP_K=20
-RRF_K=40
-RETRIEVAL_FINAL_K=10
+```bash
+cd server
+cp .env.template .env
 ```
 
-Optional: `CLIENT_ORIGIN` (comma-separated allowed origins — defaults to any localhost port), `RETRIEVAL_MAX_PER_SOURCE` (default 4), `RETRIEVAL_MIN_SCORE` (default 0.3).
+Every value is pre-filled with a working default except one — set `OPENAI_API_KEY`. See [server/.env.template](server/.env.template) for what each setting does.
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | — | **Required** |
+| `PORT` | `8000` | Must match the client's `VITE_API_URL` |
+| `CLIENT_ORIGIN` | any localhost port | Comma-separated allowed origins |
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Matches `docker-compose.yml` |
+| `QDRANT_URL` / `QDRANT_COLLECTION` | `http://127.0.0.1:6333` / `documents` | Matches `docker-compose.yml` |
+| `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | `text-embedding-3-small` / `1536` | Dimensions must match the model |
+| `CHAT_MODEL` | `gpt-4o` | Query expansion, HyDE, final answer |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `800` / `200` | Characters |
+| `RETRIEVAL_TOP_K` | `20` | Candidates per query variant |
+| `RRF_K` | `40` | Reciprocal Rank Fusion constant |
+| `RETRIEVAL_FINAL_K` | `10` | Chunks kept after fusion |
+| `RETRIEVAL_MAX_PER_SOURCE` | `4` | Per-source cap in the final set |
+| `RETRIEVAL_MIN_SCORE` | `0.3` | Cosine similarity floor |
 
 > The Qdrant collection is created automatically on first index. If you change `EMBEDDING_MODEL`/`EMBEDDING_DIMENSIONS` afterwards, use a fresh `QDRANT_COLLECTION` — the vector size is fixed at creation.
 
@@ -156,16 +147,11 @@ Nothing gets indexed and no query is answered without the worker running.
 
 ### 4. Run the client
 
-Create `client/.env`:
-
-```ini
-VITE_API_URL=http://localhost:8000
-```
-
 ```bash
 cd client
+cp .env.template .env    # VITE_API_URL — point it at the server's PORT
 npm install
-npm run dev        # Vite on :5173
+npm run dev              # Vite on :5173
 ```
 
 Open http://localhost:5173.

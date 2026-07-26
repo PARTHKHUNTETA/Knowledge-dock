@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="adaa5720-899d-44a3-8f02-474d5f32a5d4"></script>
+</head>
+<body>
+
+<x-dc>
+<helmet data-dc-atomics="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<style>/* cyrillic-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("e6c8bc6e-08ea-4a64-a8b7-3965576695fe") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("c1a03d56-7c87-4803-8727-d6415335f6c1") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("253c96c2-8c1e-409a-b541-d755279236f8") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("dfd98c70-e567-4975-8313-0d2cfc4817a8") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("56a2128b-655f-445b-8234-fc2155c43aae") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4f7c82de-2c7d-4f3b-ba5a-5dfcf6008978") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e6c8bc6e-08ea-4a64-a8b7-3965576695fe") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("c1a03d56-7c87-4803-8727-d6415335f6c1") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("253c96c2-8c1e-409a-b541-d755279236f8") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("dfd98c70-e567-4975-8313-0d2cfc4817a8") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("56a2128b-655f-445b-8234-fc2155c43aae") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4f7c82de-2c7d-4f3b-ba5a-5dfcf6008978") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("a17b0b52-de82-421e-a161-ba343e796386") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ed98d168-bea2-4c29-9373-3eb6510032b1") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4f97688d-0e0c-4e3c-af06-19162e9e73ab") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("a17b0b52-de82-421e-a161-ba343e796386") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("ed98d168-bea2-4c29-9373-3eb6510032b1") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4f97688d-0e0c-4e3c-af06-19162e9e73ab") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("a17b0b52-de82-421e-a161-ba343e796386") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("ed98d168-bea2-4c29-9373-3eb6510032b1") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("4f97688d-0e0c-4e3c-af06-19162e9e73ab") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("a17b0b52-de82-421e-a161-ba343e796386") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ed98d168-bea2-4c29-9373-3eb6510032b1") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("4f97688d-0e0c-4e3c-af06-19162e9e73ab") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>
+  body{margin:0;background:#08090b;font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;padding:24px}
+  *{box-sizing:border-box}
+  a{color:#c4b5fd}a:hover{color:#ddd6fe}
+  input::placeholder{color:rgba(238,241,245,.35)}
+  ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px}
+  @keyframes kd-pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(245,196,81,.5)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(245,196,81,0)}}
+  @keyframes kd-spin{to{transform:rotate(360deg)}}
+  @keyframes kd-slide{from{transform:translateX(24px);opacity:0}to{transform:translateX(0);opacity:1}}
+  @keyframes kd-fade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width:1280px;height:820px;position:relative;background:radial-gradient(900px 460px at 55% -10%,rgba(167,139,250,.10),transparent 60%),#0a0a0e;border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;display:flex;box-shadow:0 40px 100px -30px rgba(0,0,0,.85)">
+
+  <!-- SIDEBAR -->
+  <aside style="width:284px;flex:none;border-right:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.015);display:flex;flex-direction:column">
+    <div style="padding:20px 20px 16px;display:flex;align-items:center;gap:10px">
+      <div style="width:27px;height:27px;border-radius:8px;background:linear-gradient(135deg,#a78bfa,#7c3aed);box-shadow:0 0 18px rgba(167,139,250,.5)"></div>
+      <span style="font:600 15px 'Space Grotesk';color:#eef1f5;letter-spacing:-.2px">KnowledgeDock</span>
+    </div>
+    <div style="padding:0 16px 14px">
+      <button sc-camel-on-click="{{ openAdd }}" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;background:linear-gradient(180deg,rgba(167,139,250,.18),rgba(167,139,250,.08));border:1px solid rgba(167,139,250,.4);border-radius:10px;color:#c4b5fd;font:600 13px 'Space Grotesk';cursor:pointer;box-shadow:0 0 20px -6px rgba(167,139,250,.6)">ï¼ Add source</button>
+    </div>
+    <div style="padding:6px 20px;font:500 10px 'JetBrains Mono';letter-spacing:.14em;color:rgba(238,241,245,.32);text-transform:uppercase">Sources Â· {{ sourceCount }}</div>
+    <div style="flex:1;overflow:auto;padding:6px 12px;display:flex;flex-direction:column;gap:6px">
+      <sc-for list="{{ sources }}" as="s" hint-placeholder-count="5">
+        <div style="{{ s.rowStyle }}" sc-camel-on-click="{{ s.onClick }}">
+          <div style="position:relative;width:34px;height:34px;flex:none">
+            <sc-if value="{{ s.isIndexing }}" hint-placeholder-val="{{ true }}"><div style="{{ ring }}"></div></sc-if>
+            <div style="{{ s.glyphStyle }}">{{ s.glyph }}</div>
+          </div>
+          <div style="min-width:0;flex:1">
+            <div style="font:500 13px 'Space Grotesk';color:#eef1f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.name }}</div>
+            <div style="{{ s.statusStyle }}">{{ s.statusLine }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font:600 11px 'Space Grotesk';color:#e9d5ff">AR</div>
+      <span style="font:400 12px 'Space Grotesk';color:rgba(238,241,245,.55)">Ari's notebook</span>
+    </div>
+  </aside>
+
+  <!-- CHAT -->
+  <main style="{{ chatStyle }}">
+    <header style="padding:20px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.05)">
+      <div>
+        <div style="font:600 17px 'Space Grotesk';color:#eef1f5;letter-spacing:-.2px">Biology â Unit 2</div>
+        <div style="font:400 12px 'JetBrains Mono';color:rgba(238,241,245,.4)">{{ sourceCount }} sources Â· grounded answers only</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button sc-camel-on-click="{{ openGuide }}" style="padding:8px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;color:rgba(238,241,245,.7);font:500 12px 'Space Grotesk';cursor:pointer">â¦ Studio</button>
+        <button sc-camel-on-click="{{ openAudio }}" style="padding:8px 14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);border-radius:9px;color:#c4b5fd;font:500 12px 'Space Grotesk';cursor:pointer">Audio overview</button>
+      </div>
+    </header>
+    <div style="flex:1;overflow:auto;padding:26px 28px;display:flex;flex-direction:column;gap:22px">
+      <div style="align-self:flex-end;max-width:70%;padding:12px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px 14px 4px 14px;font:400 14px/1.5 'Space Grotesk';color:#eef1f5">How does the light-dependent reaction produce ATP?</div>
+      <div style="max-width:84%;display:flex;gap:14px">
+        <div style="width:30px;height:30px;flex:none;border-radius:9px;background:linear-gradient(135deg,#a78bfa,#7c3aed);box-shadow:0 0 16px rgba(167,139,250,.45)"></div>
+        <div>
+          <div style="font:400 14px/1.65 'Space Grotesk';color:rgba(238,241,245,.9)">Light excites electrons in the thylakoid membrane; they travel down an electron transport chain that pumps protons into the lumen<span sc-camel-on-click="{{ openPdf }}" style="{{ pillPdf }}">â p.14</span>. That gradient drives ATP synthase to phosphorylate ADP into ATP â photophosphorylation<span sc-camel-on-click="{{ openVideo }}" style="{{ pillVid }}">â 04:12</span>.</div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button style="padding:6px 11px;background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(238,241,245,.55);font:500 11px 'Space Grotesk';cursor:pointer">Save to note</button>
+            <button style="padding:6px 11px;background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(238,241,245,.55);font:500 11px 'Space Grotesk';cursor:pointer">Explain simpler</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:16px 28px 24px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <span style="padding:7px 13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:999px;font:400 12px 'Space Grotesk';color:rgba(238,241,245,.6);cursor:pointer">Summarize all sources</span>
+        <span style="padding:7px 13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:999px;font:400 12px 'Space Grotesk';color:rgba(238,241,245,.6);cursor:pointer">Make 10 flashcards</span>
+        <span style="padding:7px 13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:999px;font:400 12px 'Space Grotesk';color:rgba(238,241,245,.6);cursor:pointer">Where do sources disagree?</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:6px 6px 6px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(167,139,250,.35);border-radius:14px;box-shadow:0 0 30px -10px rgba(167,139,250,.5)">
+        <span style="flex:1;font:400 14px 'Space Grotesk';color:rgba(238,241,245,.4)">Ask anything about your {{ sourceCount }} sourcesâ¦</span>
+        <button style="width:40px;height:40px;border-radius:10px;border:none;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;font:600 16px 'Space Grotesk';cursor:pointer;box-shadow:0 0 18px rgba(167,139,250,.5)">â</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEWER -->
+  <sc-if value="{{ viewerOpen }}" hint-placeholder-val="{{ false }}">
+    <section style="width:396px;flex:none;border-left:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.012);display:flex;flex-direction:column;animation:kd-slide .22s ease">
+      <header style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06)">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div style="{{ viewerBadge }}">{{ viewerGlyph }}</div>
+          <span style="font:500 13px 'Space Grotesk';color:#eef1f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ viewerTitle }}</span>
+        </div>
+        <button sc-camel-on-click="{{ closeViewer }}" style="width:26px;height:26px;flex:none;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:rgba(238,241,245,.6);cursor:pointer">â</button>
+      </header>
+      <div style="flex:1;overflow:auto;padding:22px;display:flex;justify-content:center">
+        <!-- PDF -->
+        <sc-if value="{{ isPdf }}" hint-placeholder-val="{{ true }}">
+          <div style="width:100%;max-width:340px;background:#f5f4ef;border-radius:6px;padding:30px 28px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);height:fit-content">
+            <div style="font:600 13px 'Space Grotesk';color:#1a1a1a">4.2 Light-dependent reactions</div>
+            <div style="margin-top:14px;height:8px;border-radius:3px;background:#d9d7ce"></div>
+            <div style="margin-top:8px;height:8px;border-radius:3px;background:#d9d7ce;width:92%"></div>
+            <div style="margin-top:8px;height:8px;border-radius:3px;background:#d9d7ce;width:96%"></div>
+            <div style="margin-top:16px;padding:10px 12px;border-radius:6px;background:rgba(167,139,250,.22);border-left:3px solid #7c3aed">
+              <div style="height:8px;border-radius:3px;background:rgba(124,58,237,.45)"></div>
+              <div style="margin-top:7px;height:8px;border-radius:3px;background:rgba(124,58,237,.45);width:88%"></div>
+              <div style="margin-top:7px;height:8px;border-radius:3px;background:rgba(124,58,237,.45);width:70%"></div>
+            </div>
+            <div style="margin-top:16px;height:8px;border-radius:3px;background:#d9d7ce;width:94%"></div>
+            <div style="margin-top:8px;height:8px;border-radius:3px;background:#d9d7ce;width:80%"></div>
+            <div style="margin-top:8px;height:8px;border-radius:3px;background:#d9d7ce;width:90%"></div>
+            <div style="margin-top:8px;height:8px;border-radius:3px;background:#d9d7ce;width:58%"></div>
+          </div>
+        </sc-if>
+        <!-- VIDEO -->
+        <sc-if value="{{ isVideo }}" hint-placeholder-val="{{ false }}">
+          <div style="width:100%">
+            <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;background:repeating-linear-gradient(45deg,#141118,#141118 10px,#17141d 10px,#17141d 20px);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center">
+              <div style="width:52px;height:52px;border-radius:50%;background:rgba(167,139,250,.9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;box-shadow:0 0 24px rgba(167,139,250,.6)">â¶</div>
+              <div style="position:absolute;bottom:10px;left:12px;font:500 11px 'JetBrains Mono';color:rgba(238,241,245,.5)">YT Â· Cell Energy</div>
+            </div>
+            <div style="margin-top:14px;font:500 10px 'JetBrains Mono';letter-spacing:.12em;text-transform:uppercase;color:rgba(238,241,245,.32)">Cited moments</div>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4)">
+                <span style="font:600 11px 'JetBrains Mono';color:#c4b5fd">04:12</span>
+                <span style="font:400 12px 'Space Grotesk';color:rgba(238,241,245,.8)">"â¦the proton gradient spins ATP synthase like a turbineâ¦"</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)">
+                <span style="font:600 11px 'JetBrains Mono';color:rgba(238,241,245,.5)">06:38</span>
+                <span style="font:400 12px 'Space Grotesk';color:rgba(238,241,245,.6)">"â¦NADPH carries the high-energy electrons onwardâ¦"</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      <div style="padding:12px 18px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;font:400 12px 'Space Grotesk';color:rgba(238,241,245,.55)">
+        <span style="width:7px;height:7px;border-radius:50%;background:#a78bfa;box-shadow:0 0 8px #a78bfa;flex:none"></span> Highlighted from your answer
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- STUDIO -->
+  <sc-if value="{{ studioOpen }}" hint-placeholder-val="{{ false }}">
+    <section style="width:396px;flex:none;border-left:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.012);display:flex;flex-direction:column;animation:kd-slide .22s ease">
+      <header style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06)">
+        <div style="display:flex;align-items:center;gap:9px">
+          <div style="width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#a78bfa,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px">â¦</div>
+          <span style="font:600 14px 'Space Grotesk';color:#eef1f5">Studio</span>
+        </div>
+        <button sc-camel-on-click="{{ closeStudio }}" style="width:26px;height:26px;flex:none;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:rgba(238,241,245,.6);cursor:pointer">â</button>
+      </header>
+      <div style="padding:12px 14px;display:flex;gap:6px;border-bottom:1px solid rgba(255,255,255,.05)">
+        <sc-for list="{{ studioTabs }}" as="tb" hint-placeholder-count="4">
+          <div style="{{ tb.style }}" sc-camel-on-click="{{ tb.onClick }}">{{ tb.label }}</div>
+        </sc-for>
+      </div>
+      <div style="flex:1;overflow:auto;padding:18px">
+        <sc-if value="{{ isCards }}" hint-placeholder-val="{{ true }}">
+          <div>
+            <div sc-camel-on-click="{{ flipCard }}" style="cursor:pointer;min-height:180px;border-radius:14px;background:linear-gradient(160deg,rgba(167,139,250,.12),rgba(124,58,237,.05));border:1px solid rgba(167,139,250,.28);padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;box-shadow:0 0 30px -14px rgba(167,139,250,.6)">
+              <span style="font:600 10px 'JetBrains Mono';letter-spacing:.14em;color:#c4b5fd">{{ cardSide }}</span>
+              <span style="font:500 17px/1.5 'Space Grotesk';color:#eef1f5">{{ cardText }}</span>
+              <span style="font:400 11px 'JetBrains Mono';color:rgba(238,241,245,.4)">tap to flip</span>
+            </div>
+            <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
+              <span style="font:500 12px 'JetBrains Mono';color:rgba(238,241,245,.5)">{{ cardCounter }}</span>
+              <button sc-camel-on-click="{{ nextCard }}" style="padding:8px 16px;border-radius:9px;border:1px solid rgba(167,139,250,.35);background:rgba(167,139,250,.12);color:#c4b5fd;font:600 12px 'Space Grotesk';cursor:pointer">Next â</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isQuiz }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="font:500 15px/1.5 'Space Grotesk';color:#eef1f5;margin-bottom:14px">{{ quizQ }}</div>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              <sc-for list="{{ quizOptions }}" as="op" hint-placeholder-count="4">
+                <div style="{{ op.style }}" sc-camel-on-click="{{ op.onClick }}"><span>{{ op.label }}</span><span style="font:600 13px 'JetBrains Mono'">{{ op.mark }}</span></div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ quizPicked }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.25);font:400 12.5px/1.5 'Space Grotesk';color:rgba(238,241,245,.75)">{{ quizExplain }}</div>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isGuide }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{ guideItems }}" as="g" hint-placeholder-count="4">
+              <div style="padding:14px 16px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)">
+                <div style="font:600 13px 'Space Grotesk';color:#eef1f5">{{ g.h }}</div>
+                <div style="margin-top:5px;font:400 12px/1.5 'Space Grotesk';color:rgba(238,241,245,.55)">{{ g.b }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isAudio }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">
+            <div style="aspect-ratio:16/7;background:repeating-linear-gradient(45deg,#141118,#141118 10px,#17141d 10px,#17141d 20px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px">
+              <div style="font:600 13px 'Space Grotesk';color:#eef1f5">Deep Dive: Photosynthesis</div>
+              <div style="font:400 11px 'JetBrains Mono';color:rgba(238,241,245,.45)">2 hosts Â· generated from your sources</div>
+            </div>
+            <div style="padding:16px;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.02)">
+              <button sc-camel-on-click="{{ toggleAudio }}" style="width:44px;height:44px;flex:none;border-radius:50%;border:none;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;font-size:15px;cursor:pointer;box-shadow:0 0 18px -4px rgba(167,139,250,.6)">{{ audioIcon }}</button>
+              <div style="flex:1">
+                <div style="height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden"><div style="{{ audioBar }}"></div></div>
+                <div style="margin-top:7px;font:400 11px 'JetBrains Mono';color:rgba(238,241,245,.5)">{{ audioTime }}</div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isCite }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display:flex;gap:6px;margin-bottom:14px">
+              <sc-for list="{{ citeStyleBtns }}" as="cs" hint-placeholder-count="3">
+                <div style="{{ cs.style }}" sc-camel-on-click="{{ cs.onClick }}">{{ cs.label }}</div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <sc-for list="{{ references }}" as="r" hint-placeholder-count="3">
+                <div style="padding:13px 14px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)">
+                  <div style="{{ r.textStyle }}">{{ r.text }}</div>
+                  <button sc-camel-on-click="{{ r.onCopy }}" style="margin-top:9px;padding:5px 11px;border-radius:7px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3);color:#c4b5fd;font:600 10.5px 'Space Grotesk';cursor:pointer">Copy</button>
+                </div>
+              </sc-for>
+            </div>
+            <button sc-camel-on-click="{{ copyAll }}" style="margin-top:14px;width:100%;padding:10px;border-radius:10px;background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.35);color:#c4b5fd;font:600 12px 'Space Grotesk';cursor:pointer">Copy all references</button>
+          </div>
+        </sc-if>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ADD SOURCE OVERLAY -->
+  <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;left:284px;background:rgba(8,9,11,.72);backdrop-filter:blur(4px);animation:kd-fade .18s ease;display:flex;justify-content:center;align-items:center;padding:32px">
+      <div style="width:100%;max-width:760px;max-height:100%;overflow:auto;background:#0e0d13;border:1px solid rgba(167,139,250,.25);border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9);padding:30px 34px;animation:kd-slide .22s ease">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between">
+          <div>
+            <div style="font:600 21px 'Space Grotesk';color:#eef1f5;letter-spacing:-.3px">Add a source</div>
+            <div style="margin-top:6px;font:400 13px 'Space Grotesk';color:rgba(238,241,245,.5)">Pick a type, paste a link, and it's indexed into your notebook.</div>
+          </div>
+          <button sc-camel-on-click="{{ closeAdd }}" style="width:30px;height:30px;flex:none;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:rgba(238,241,245,.6);cursor:pointer;font-size:14px">â</button>
+        </div>
+        <div style="margin-top:22px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+          <sc-for list="{{ types }}" as="t" hint-placeholder-count="5">
+            <div style="{{ t.cardStyle }}" sc-camel-on-click="{{ t.onPick }}">
+              <div style="{{ t.glyphStyle }}">{{ t.glyph }}</div>
+              <div><div style="font:600 13px 'Space Grotesk';color:#eef1f5">{{ t.label }}</div><div style="font:400 10.5px 'JetBrains Mono';color:rgba(238,241,245,.4)">{{ t.sub }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(167,139,250,.35);border-radius:13px;box-shadow:0 0 26px -12px rgba(167,139,250,.5)">
+          <input value="{{ value }}" sc-camel-on-input="{{ onInput }}" sc-camel-on-key-down="{{ onKey }}" placeholder="{{ placeholder }}" style="flex:1;background:transparent;border:none;outline:none;font:400 14px 'Space Grotesk';color:#eef1f5">
+          <button sc-camel-on-click="{{ onAdd }}" style="padding:0 18px;height:40px;border-radius:10px;border:none;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;font:600 13px 'Space Grotesk';cursor:pointer;box-shadow:0 0 18px -4px rgba(167,139,250,.6)">Add</button>
+        </div>
+        <div style="margin-top:22px">
+          <div style="font:500 10px 'JetBrains Mono';letter-spacing:.14em;color:rgba(238,241,245,.32);text-transform:uppercase;margin-bottom:10px">Processing tray</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{ items }}" as="item" hint-placeholder-count="2">
+              <div style="{{ item.rowStyle }}">
+                <span style="{{ item.dotStyle }}"></span>
+                <div style="flex:1;min-width:0">
+                  <div style="font:500 13px 'Space Grotesk';color:#eef1f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ item.name }}</div>
+                  <sc-if value="{{ item.isIndexing }}" hint-placeholder-val="{{ true }}">
+                    <div style="{{ item.barWrapStyle }}"><div style="{{ item.barStyle }}"></div></div>
+                  </sc-if>
+                  <div style="margin-top:5px;font:400 11px 'JetBrains Mono';color:rgba(238,241,245,.45)">{{ item.metaText }}</div>
+                </div>
+                <sc-if value="{{ item.isFailed }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ item.onRetry }}" style="padding:6px 12px;border-radius:8px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fca5a5;font:600 11px 'Space Grotesk';cursor:pointer;flex:none">Retry</button>
+                </sc-if>
+                <span style="{{ item.statusStyle }}">{{ item.statusText }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:820}}">
+class Component extends DCLogic {
+  state = {
+    addOpen: false,
+    viewerOpen: false,
+    cite: 'pdf',        // 'pdf' | 'video'
+    activeId: null,
+    picked: 'pdf',
+    value: '',
+    items: [
+      { id: 1, name: 'Photosynthesis â Ch.4', glyph: 'PDF', status: 'indexed', progress: 100, meta: '22 pages Â· ready to cite' },
+      { id: 2, name: 'Khan Academy: Cell Energy', glyph: 'YT', status: 'indexing', progress: 34, meta: '' },
+      { id: 3, name: 'Nature.org â Carbon cycle', glyph: 'WEB', status: 'indexed', progress: 100, meta: 'ready to cite' },
+      { id: 4, name: 'Lecture notes â week 3', glyph: 'TXT', status: 'indexed', progress: 100, meta: 'ready to cite' },
+      { id: 5, name: 'Seminar transcript.vtt', glyph: 'VTT', status: 'indexing', progress: 8, meta: '' },
+      { id: 6, name: 'blog.example.com/photo', glyph: 'WEB', status: 'failed', progress: 0, meta: "couldn't fetch â 404" }
+    ],
+    nextId: 7,
+    studioOpen: false,
+    studioTab: 'cards',
+    cardIdx: 0,
+    cardFlipped: false,
+    quizPick: null,
+    audioPlaying: false,
+    audioT: 0,
+    citeStyle: 'APA'
+  };
+  FCARDS = [
+    { q: 'What drives ATP synthase in the light reactions?', a: 'The proton (Hâº) gradient across the thylakoid membrane.' },
+    { q: 'Where do the light-dependent reactions occur?', a: 'In the thylakoid membrane of the chloroplast.' },
+    { q: 'What is photophosphorylation?', a: 'ATP synthesis powered by a light-driven proton gradient.' }
+  ];
+  QUIZ = { q: 'Which products of the light reactions power the Calvin cycle?', options: ['Oxygen', 'ATP & NADPH', 'Glucose', 'COâ'], correct: 1, explain: 'The light reactions supply the ATP and NADPH that fuel carbon fixation in the Calvin cycle.' };
+  REFS = [
+    { key: 'reece2021', authors: 'Reece, J. B., et al.', year: '2021', title: 'Photosynthesis', container: 'Campbell Biology (Ch. 4), Pearson' },
+    { key: 'khan2019', authors: 'Khan Academy', year: '2019', title: 'Cell energy & ATP synthase', container: 'YouTube [Video]' },
+    { key: 'tnc2023', authors: 'The Nature Conservancy', year: '2023', title: 'The carbon cycle', container: 'nature.org' }
+  ];
+  formatRef(r, style) {
+    if (style === 'MLA') return r.authors + ' "' + r.title + '." ' + r.container + ', ' + r.year + '.';
+    if (style === 'BibTeX') return '@misc{' + r.key + ',\n  author = {' + r.authors + '},\n  title  = {' + r.title + '},\n  year   = {' + r.year + '}\n}';
+    return r.authors + ' (' + r.year + '). ' + r.title + '. ' + r.container + '.';
+  }
+  TYPES = [
+    { key: 'pdf',  label: 'PDF',     sub: 'file/URL',   glyph: 'PDF', color: '#c4b5fd', bg: 'rgba(167,139,250,.16)', ph: 'Paste a PDF URL or drop a fileâ¦' },
+    { key: 'yt',   label: 'YouTube', sub: 'paste URL',  glyph: 'YT',  color: '#f87171', bg: 'rgba(239,68,68,.14)',    ph: 'Paste a YouTube URLâ¦' },
+    { key: 'web',  label: 'Web',     sub: 'article',    glyph: 'WEB', color: '#60a5fa', bg: 'rgba(96,165,250,.14)',   ph: 'Paste an article URLâ¦' },
+    { key: 'text', label: 'Text',    sub: 'notes',      glyph: 'TXT', color: '#cbd5e1', bg: 'rgba(148,163,184,.16)',  ph: 'Paste your textâ¦' },
+    { key: 'vtt',  label: 'VTT',     sub: '.vtt file',  glyph: 'VTT', color: '#f5c451', bg: 'rgba(245,196,81,.16)',   ph: 'Upload a .vtt caption fileâ¦' }
+  ];
+  componentDidMount() {
+    this._t = setInterval(() => {
+      this.setState(s => {
+        const items = s.items.map(it => {
+          if (it.status !== 'indexing') return it;
+          const p = Math.min(100, it.progress + (3 + Math.random() * 8));
+          return p >= 100 ? { ...it, progress: 100, status: 'indexed', meta: 'ready to cite' } : { ...it, progress: p };
+        });
+        let audioT = s.audioT, audioPlaying = s.audioPlaying;
+        if (audioPlaying) { audioT = Math.min(100, audioT + 2.2); if (audioT >= 100) audioPlaying = false; }
+        return { items, audioT, audioPlaying };
+      });
+    }, 700);
+  }
+  componentWillUnmount() { clearInterval(this._t); }
+  add() {
+    const t = this.TYPES.find(x => x.key === this.state.picked);
+    const name = this.state.value.trim() || ('New ' + t.label + ' source');
+    this.setState(s => ({
+      value: '',
+      nextId: s.nextId + 1,
+      items: [{ id: s.nextId, name, glyph: t.glyph, status: 'indexing', progress: 0, meta: '' }, ...s.items]
+    }));
+  }
+  retry(id) {
+    this.setState(s => ({ items: s.items.map(it => it.id === id ? { ...it, status: 'indexing', progress: 0, meta: '' } : it) }));
+  }
+  glyphColor(g, status) {
+    if (status === 'indexing') return '#f5c451';
+    if (status === 'failed') return '#f87171';
+    return { PDF: '#c4b5fd', YT: '#f87171', WEB: '#60a5fa', TXT: '#cbd5e1', VTT: '#f5c451' }[g] || '#4ade80';
+  }
+  renderVals() {
+    const st = this.state;
+    const pill = (active) => ({
+      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px',
+      padding: '1px 7px', margin: '0 2px', borderRadius: '6px', font: "600 10px 'JetBrains Mono'", verticalAlign: 'middle',
+      background: active ? 'rgba(167,139,250,.24)' : 'rgba(167,139,250,.15)',
+      border: '1px solid ' + (active ? '#c4b5fd' : '#a78bfa'),
+      color: active ? '#ddd6fe' : '#c4b5fd',
+      boxShadow: '0 0 12px -2px rgba(167,139,250,.7)'
+    });
+    return {
+      sourceCount: st.items.length,
+      addOpen: st.addOpen,
+      viewerOpen: st.viewerOpen,
+      isPdf: st.cite === 'pdf',
+      isVideo: st.cite === 'video',
+      viewerTitle: st.cite === 'pdf' ? 'Photosynthesis â Ch.4  Â·  p.14' : 'Khan Academy: Cell Energy',
+      viewerGlyph: st.cite === 'pdf' ? 'PDF' : 'YT',
+      viewerBadge: {
+        width: '22px', height: '22px', borderRadius: '6px', flex: 'none',
+        border: '1.5px solid ' + (st.cite === 'pdf' ? '#4ade80' : '#f87171'),
+        background: st.cite === 'pdf' ? 'rgba(74,222,128,.1)' : 'rgba(239,68,68,.12)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        font: "600 7px 'JetBrains Mono'", color: st.cite === 'pdf' ? '#4ade80' : '#f87171'
+      },
+      openPdf: () => this.setState({ viewerOpen: true, studioOpen: false, cite: 'pdf', activeId: 1 }),
+      openVideo: () => this.setState({ viewerOpen: true, studioOpen: false, cite: 'video', activeId: 2 }),
+      closeViewer: () => this.setState({ viewerOpen: false, activeId: null }),
+      studioOpen: st.studioOpen,
+      openGuide: () => this.setState({ studioOpen: true, viewerOpen: false, studioTab: 'guide' }),
+      openAudio: () => this.setState({ studioOpen: true, viewerOpen: false, studioTab: 'audio' }),
+      closeStudio: () => this.setState({ studioOpen: false }),
+      studioTabs: [
+        { key: 'cards', label: 'Cards' }, { key: 'quiz', label: 'Quiz' }, { key: 'guide', label: 'Guide' }, { key: 'audio', label: 'Audio' }, { key: 'cite', label: 'Cite' }
+      ].map(tb => ({
+        label: tb.label,
+        onClick: () => this.setState({ studioTab: tb.key }),
+        style: {
+          flex: '1', padding: '7px 0', textAlign: 'center', borderRadius: '8px', cursor: 'pointer', font: "600 11px 'Space Grotesk'",
+          background: st.studioTab === tb.key ? 'rgba(167,139,250,.16)' : 'transparent',
+          color: st.studioTab === tb.key ? '#c4b5fd' : 'rgba(238,241,245,.5)',
+          border: st.studioTab === tb.key ? '1px solid rgba(167,139,250,.35)' : '1px solid transparent'
+        }
+      })),
+      isCards: st.studioTab === 'cards',
+      isQuiz: st.studioTab === 'quiz',
+      isGuide: st.studioTab === 'guide',
+      isAudio: st.studioTab === 'audio',
+      isCite: st.studioTab === 'cite',
+      citeStyleBtns: ['APA', 'MLA', 'BibTeX'].map(cs => ({
+        label: cs,
+        onClick: () => this.setState({ citeStyle: cs }),
+        style: { flex: '1', padding: '6px 0', textAlign: 'center', borderRadius: '7px', cursor: 'pointer', font: "600 11px 'JetBrains Mono'", background: st.citeStyle === cs ? 'rgba(167,139,250,.16)' : 'rgba(255,255,255,.03)', color: st.citeStyle === cs ? '#c4b5fd' : 'rgba(238,241,245,.5)', border: st.citeStyle === cs ? '1px solid rgba(167,139,250,.35)' : '1px solid rgba(255,255,255,.07)' }
+      })),
+      references: this.REFS.map(r => {
+        const text = this.formatRef(r, st.citeStyle);
+        return { text, textStyle: { font: (st.citeStyle === 'BibTeX' ? "400 12px 'JetBrains Mono'" : "400 12.5px/1.55 'Space Grotesk'"), color: 'rgba(238,241,245,.85)', whiteSpace: 'pre-wrap' }, onCopy: () => { try { navigator.clipboard.writeText(text); } catch (e) {} } };
+      }),
+      copyAll: () => { try { navigator.clipboard.writeText(this.REFS.map(r => this.formatRef(r, st.citeStyle)).join('\n\n')); } catch (e) {} },
+      cardText: st.cardFlipped ? this.FCARDS[st.cardIdx].a : this.FCARDS[st.cardIdx].q,
+      cardSide: st.cardFlipped ? 'ANSWER' : 'QUESTION',
+      cardCounter: (st.cardIdx + 1) + ' / ' + this.FCARDS.length,
+      flipCard: () => this.setState(s => ({ cardFlipped: !s.cardFlipped })),
+      nextCard: () => this.setState(s => ({ cardIdx: (s.cardIdx + 1) % this.FCARDS.length, cardFlipped: false })),
+      quizQ: this.QUIZ.q,
+      quizPicked: st.quizPick !== null,
+      quizExplain: this.QUIZ.explain,
+      quizOptions: this.QUIZ.options.map((op, i) => {
+        const picked = st.quizPick === i, revealed = st.quizPick !== null, correct = i === this.QUIZ.correct;
+        let bg = 'rgba(255,255,255,.03)', bd = 'rgba(255,255,255,.08)', col = 'rgba(238,241,245,.85)';
+        if (revealed && correct) { bg = 'rgba(74,222,128,.12)'; bd = 'rgba(74,222,128,.45)'; col = '#bbf7d0'; }
+        else if (revealed && picked && !correct) { bg = 'rgba(239,68,68,.12)'; bd = 'rgba(239,68,68,.45)'; col = '#fecaca'; }
+        return {
+          label: op,
+          mark: revealed && correct ? 'â' : (revealed && picked && !correct ? 'â' : ''),
+          onClick: () => { if (st.quizPick === null) this.setState({ quizPick: i }); },
+          style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 14px', borderRadius: '10px', cursor: revealed ? 'default' : 'pointer', background: bg, border: '1px solid ' + bd, color: col, font: "500 13px 'Space Grotesk'" }
+        };
+      }),
+      guideItems: [
+        { h: '1 Â· Light-dependent reactions', b: 'Thylakoid membrane Â· electron transport chain Â· proton gradient drives ATP synthase.' },
+        { h: '2 Â· Photophosphorylation', b: 'ATP forms as protons flow back through ATP synthase.' },
+        { h: '3 Â· Calvin cycle', b: 'COâ fixed using ATP + NADPH â G3P â glucose.' },
+        { h: 'Key terms', b: 'Photosystem I / II Â· NADPH Â· stroma Â· lumen.' }
+      ],
+      audioIcon: st.audioPlaying ? 'ââ' : 'â¶',
+      audioBar: { width: st.audioT + '%', height: '100%', background: 'linear-gradient(90deg,#a78bfa,#7c3aed)', borderRadius: '999px', transition: 'width .5s' },
+      audioTime: (() => { const cur = Math.round(st.audioT / 100 * 200), m = Math.floor(cur / 60), sec = ('0' + (cur % 60)).slice(-2); return m + ':' + sec + ' / 3:20'; })(),
+      toggleAudio: () => this.setState(s => ({ audioPlaying: !s.audioPlaying })),
+      openAdd: () => this.setState({ addOpen: true }),
+      closeAdd: () => this.setState({ addOpen: false }),
+      pillPdf: pill(st.viewerOpen && st.cite === 'pdf'),
+      pillVid: pill(st.viewerOpen && st.cite === 'video'),
+      chatStyle: { flex: '1', display: 'flex', flexDirection: 'column', minWidth: '0' },
+      ring: { position: 'absolute', inset: '-3px', borderRadius: '11px', border: '2px solid rgba(245,196,81,.25)', borderTopColor: '#f5c451', animation: 'kd-spin 1.1s linear infinite' },
+      sources: st.items.map(it => {
+        const active = it.id === st.activeId;
+        const gc = this.glyphColor(it.glyph, it.status);
+        const failed = it.status === 'failed';
+        return {
+          ...it,
+          isIndexing: it.status === 'indexing',
+          glyph: it.glyph,
+          onClick: () => {
+            if (failed) return this.retry(it.id);
+            if (it.status !== 'indexed') return;
+            if (it.glyph === 'YT') this.setState({ viewerOpen: true, studioOpen: false, cite: 'video', activeId: it.id });
+            else this.setState({ viewerOpen: true, studioOpen: false, cite: 'pdf', activeId: it.id });
+          },
+          rowStyle: {
+            display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: (it.status === 'indexed' || failed) ? 'pointer' : 'default',
+            background: active ? 'rgba(167,139,250,.1)' : (failed ? 'rgba(239,68,68,.05)' : 'transparent'),
+            border: active ? '1px solid rgba(167,139,250,.3)' : (failed ? '1px solid rgba(239,68,68,.22)' : '1px solid rgba(255,255,255,.06)')
+          },
+          glyphStyle: {
+            position: 'absolute', inset: '0', borderRadius: '9px', border: '2px solid ' + (it.status === 'indexing' ? 'rgba(245,196,81,.4)' : (failed ? 'rgba(239,68,68,.5)' : gc)),
+            background: it.status === 'indexing' ? 'rgba(245,196,81,.08)' : (failed ? 'rgba(239,68,68,.08)' : 'rgba(255,255,255,.03)'),
+            display: 'flex', alignItems: 'center', justifyContent: 'center', font: "600 8px 'JetBrains Mono'", color: gc
+          },
+          statusStyle: { font: "400 11px 'JetBrains Mono'", color: it.status === 'indexing' ? '#f5c451' : gc },
+          statusLine: failed ? 'â failed Â· tap to retry' : (it.status === 'indexing' ? ('â indexing Â· ' + Math.round(it.progress) + '%') : ('â indexed' + (it.meta && it.meta.includes('pages') ? ' Â· ' + it.meta.replace(' Â· ready to cite', '') : '')))
+        };
+      }),
+      types: this.TYPES.map(t => ({
+        ...t,
+        onPick: () => this.setState({ picked: t.key }),
+        cardStyle: {
+          padding: '14px', borderRadius: '13px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '9px', justifyContent: 'space-between',
+          background: t.key === st.picked ? 'rgba(167,139,250,.1)' : 'rgba(255,255,255,.03)',
+          border: t.key === st.picked ? '1px solid rgba(167,139,250,.5)' : '1px solid rgba(255,255,255,.08)',
+          boxShadow: t.key === st.picked ? '0 0 24px -8px rgba(167,139,250,.6)' : 'none', transition: 'all .15s'
+        },
+        glyphStyle: { width: '36px', height: '36px', borderRadius: '10px', background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "600 9px 'JetBrains Mono'", color: t.color }
+      })),
+      value: st.value,
+      placeholder: this.TYPES.find(x => x.key === st.picked).ph,
+      onInput: e => this.setState({ value: e.target.value }),
+      onKey: e => { if (e.key === 'Enter') this.add(); },
+      onAdd: () => this.add(),
+      items: st.items.map(it => {
+        const failed = it.status === 'failed';
+        const c = it.status === 'indexing' ? '#f5c451' : (failed ? '#f87171' : '#4ade80');
+        return {
+          ...it,
+          isIndexing: it.status === 'indexing',
+          isFailed: failed,
+          onRetry: () => this.retry(it.id),
+          dotStyle: it.status === 'indexing'
+            ? { width: '10px', height: '10px', borderRadius: '50%', flex: 'none', background: c, animation: 'kd-pulse 1.4s ease-in-out infinite' }
+            : { width: '10px', height: '10px', borderRadius: '50%', flex: 'none', background: c, boxShadow: failed ? 'none' : '0 0 10px ' + c },
+          rowStyle: {
+            display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px',
+            background: it.status === 'indexing' ? 'rgba(245,196,81,.06)' : (failed ? 'rgba(239,68,68,.06)' : 'rgba(74,222,128,.06)'),
+            border: it.status === 'indexing' ? '1px solid rgba(245,196,81,.25)' : (failed ? '1px solid rgba(239,68,68,.3)' : '1px solid rgba(74,222,128,.25)')
+          },
+          barWrapStyle: { marginTop: '6px', height: '4px', borderRadius: '2px', background: 'rgba(245,196,81,.2)', overflow: 'hidden' },
+          barStyle: { width: it.progress + '%', height: '100%', background: '#f5c451', boxShadow: '0 0 8px #f5c451', transition: 'width .5s' },
+          statusText: it.status === 'indexing' ? 'indexing ' + Math.round(it.progress) + '%' : (failed ? 'â failed' : 'indexed'),
+          statusStyle: { font: "500 11px 'JetBrains Mono'", color: c, flex: 'none' },
+          metaText: failed ? (it.meta || 'could not process') : (it.meta || (it.glyph + ' source'))
+        };
+      })
+    };
+  }
+}
+</script>
+
+
+</body></html>
