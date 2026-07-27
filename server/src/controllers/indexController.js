@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
 import { enqueueIndexingJob, indexingQueue as indexingJob } from "../queue.js";
 import * as store from "../store.js";
+import { deleteBySourceId } from "../qdrant.js";
 import {
+  extractYoutubeVideoId,
   extractYoutubePlaylistId,
   fetchPlaylistVideos,
   isYoutubePlaylistUrl,
@@ -26,6 +29,64 @@ async function requireNotebook(req, res) {
   return notebook;
 }
 
+/** Content fingerprint for uploaded files/transcripts — detects the exact same bytes re-uploaded. */
+async function hashFile(filePath) {
+  const buffer = await fs.readFile(filePath);
+  return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+/** Loose normalization so trivial copy/paste differences (host case, trailing slash) still dedupe. */
+function normalizeUrl(value) {
+  try {
+    const parsed = new URL(value.trim());
+    parsed.hostname = parsed.hostname.toLowerCase();
+    if (parsed.pathname.length > 1 && parsed.pathname.endsWith("/")) {
+      parsed.pathname = parsed.pathname.slice(0, -1);
+    }
+    return parsed.toString();
+  } catch {
+    return value.trim();
+  }
+}
+
+/** Dedupe key for a YouTube URL: the video id when we can parse one, else the normalized URL. */
+function youtubeDedupeKey(url) {
+  return extractYoutubeVideoId(url) || normalizeUrl(url);
+}
+
+/**
+ * Create a new source, or — when this notebook already has a source with the
+ * same dedupe key (same file content, or same URL/video) — clear that
+ * source's old vectors and reset it back to "indexing" instead of adding a
+ * second copy alongside it. Reusing the id keeps a re-add from producing
+ * duplicate chunks in Qdrant or a duplicate row in the sidebar.
+ */
+async function upsertSourceForDedupe({ notebookId, sourceType, dedupeKey, ...fields }) {
+  const existing = dedupeKey
+    ? await store.findSourceByDedupeKey(notebookId, sourceType, dedupeKey)
+    : null;
+
+  if (existing) {
+    await deleteBySourceId(existing.id);
+    const source = await store.updateSource(existing.id, {
+      status: "indexing",
+      error: null,
+      chunkCount: null,
+      ...fields,
+    });
+    return { source, reused: true };
+  }
+
+  const source = await store.createSource({
+    id: crypto.randomUUID(),
+    notebookId,
+    sourceType,
+    dedupeKey,
+    ...fields,
+  });
+  return { source, reused: false };
+}
+
 // --- POST /notebooks/:notebookId/sources : upload a file and enqueue an indexing job ---
 export async function createIndexJob(req, res) {
   const file = req.file;
@@ -36,15 +97,16 @@ export async function createIndexJob(req, res) {
   if (!(await requireNotebook(req, res))) return;
 
   try {
-    const sourceId = crypto.randomUUID();
-    await store.createSource({
-      id: sourceId,
+    const dedupeKey = await hashFile(file.path);
+    const { source, reused } = await upsertSourceForDedupe({
       notebookId,
-      title: file.originalname,
       sourceType: "file",
+      dedupeKey,
+      title: file.originalname,
       originalFilename: file.originalname,
       mimeType: file.mimetype,
     });
+    const sourceId = source.id;
 
     const job = await enqueueIndexingJob({
       sourceType: "file",
@@ -59,7 +121,9 @@ export async function createIndexJob(req, res) {
     await store.updateSource(sourceId, { jobId: job.id });
 
     return res.status(202).json({
-      message: "File successfully uploaded and accepted for indexing",
+      message: reused
+        ? "Matches an existing source — re-indexing it"
+        : "File successfully uploaded and accepted for indexing",
       jobId: job.id,
       sourceId,
       file: {
@@ -113,14 +177,14 @@ export async function getIndexJob(req, res) {
 }
 
 async function enqueueYoutubeVideoSource({ notebookId, title, url }) {
-  const sourceId = crypto.randomUUID();
-  await store.createSource({
-    id: sourceId,
+  const { source } = await upsertSourceForDedupe({
     notebookId,
-    title,
     sourceType: "youtube",
+    dedupeKey: youtubeDedupeKey(url),
+    title,
     url,
   });
+  const sourceId = source.id;
 
   const job = await enqueueIndexingJob({
     sourceType: "youtube",
@@ -205,14 +269,14 @@ export async function createIndexJobFromWeb(req, res) {
   if (!(await requireNotebook(req, res))) return;
 
   try {
-    const sourceId = crypto.randomUUID();
-    await store.createSource({
-      id: sourceId,
+    const { source, reused } = await upsertSourceForDedupe({
       notebookId,
-      title: url,
       sourceType: "web",
+      dedupeKey: normalizeUrl(url),
+      title: url,
       url,
     });
+    const sourceId = source.id;
 
     const job = await enqueueIndexingJob({
       sourceType: "web",
@@ -224,7 +288,9 @@ export async function createIndexJobFromWeb(req, res) {
     await store.updateSource(sourceId, { jobId: job.id });
 
     return res.status(202).json({
-      message: "Web URL accepted for indexing",
+      message: reused
+        ? "Matches an existing source — re-indexing it"
+        : "Web URL accepted for indexing",
       jobId: job.id,
       sourceId,
       poll: `/index/${job.id}`,
@@ -251,16 +317,17 @@ export async function createIndexJobFromTranscript(req, res) {
   if (!(await requireNotebook(req, res))) return;
 
   try {
-    const sourceId = crypto.randomUUID();
-    await store.createSource({
-      id: sourceId,
+    const dedupeKey = await hashFile(file.path);
+    const { source, reused } = await upsertSourceForDedupe({
       notebookId,
-      title: file.originalname,
       sourceType: "transcript",
+      dedupeKey,
+      title: file.originalname,
       originalFilename: file.originalname,
       mimeType: file.mimetype,
       ...(url ? { url } : {}),
     });
+    const sourceId = source.id;
 
     const job = await enqueueIndexingJob({
       sourceType: "transcript",
@@ -275,7 +342,9 @@ export async function createIndexJobFromTranscript(req, res) {
     await store.updateSource(sourceId, { jobId: job.id });
 
     return res.status(202).json({
-      message: "Transcript file accepted for indexing",
+      message: reused
+        ? "Matches an existing source — re-indexing it"
+        : "Transcript file accepted for indexing",
       jobId: job.id,
       sourceId,
       poll: `/index/${job.id}`,

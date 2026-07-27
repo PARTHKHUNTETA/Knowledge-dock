@@ -93,6 +93,7 @@ export async function deleteNotebook(id) {
  *   url?: string,
  *   originalFilename?: string,
  *   mimeType?: string,
+ *   dedupeKey?: string,
  * }} input
  */
 export async function createSource({
@@ -104,12 +105,13 @@ export async function createSource({
   url,
   originalFilename,
   mimeType,
+  dedupeKey,
 }) {
   const { rows } = await pool.query(
     `INSERT INTO documents (
        id, notebook_id, title, source_type, status,
-       job_id, url, original_filename, mime_type
-     ) VALUES ($1, $2, $3, $4, 'indexing', $5, $6, $7, $8)
+       job_id, url, original_filename, mime_type, dedupe_key
+     ) VALUES ($1, $2, $3, $4, 'indexing', $5, $6, $7, $8, $9)
      RETURNING *`,
     [
       id,
@@ -120,6 +122,7 @@ export async function createSource({
       url ?? null,
       originalFilename ?? null,
       mimeType ?? null,
+      dedupeKey ?? null,
     ]
   );
   return mapSource(rows[0]);
@@ -129,6 +132,23 @@ export async function getSource(id) {
   const { rows } = await pool.query(`SELECT * FROM documents WHERE id = $1`, [
     id,
   ]);
+  return mapSource(rows[0]);
+}
+
+/**
+ * Find the most recent source in a notebook that was ingested from the same
+ * underlying file/URL, so ingest controllers can replace it in place instead
+ * of indexing a duplicate alongside it.
+ */
+export async function findSourceByDedupeKey(notebookId, sourceType, dedupeKey) {
+  if (!dedupeKey) return null;
+  const { rows } = await pool.query(
+    `SELECT * FROM documents
+     WHERE notebook_id = $1 AND source_type = $2 AND dedupe_key = $3
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [notebookId, sourceType, dedupeKey]
+  );
   return mapSource(rows[0]);
 }
 

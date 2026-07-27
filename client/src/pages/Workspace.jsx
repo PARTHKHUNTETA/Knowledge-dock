@@ -136,11 +136,18 @@ function Workspace() {
     )
   }
 
-  // Swap a source's temporary/previous id for the id the server actually
-  // persisted, without changing its position in the list.
+  // Swap a source's temporary id for the id the server actually persisted,
+  // without changing its position in the list. When the server matched this
+  // upload against an existing source in the notebook (same file/URL) and
+  // reused its id, drop that source's old row first — otherwise it lingers
+  // in the list alongside the freshly reconciled one. (A retry reuses the
+  // same real id for both fromId and toId — the `item.id === fromId` guard
+  // keeps that row instead of filtering it out as its own "stale" duplicate.)
   const reconcileId = (fromId, toId) => {
     setSources((prev) =>
-      prev.map((item) => (item.id === fromId ? { ...item, id: toId } : item))
+      prev
+        .filter((item) => item.id === fromId || item.id !== toId)
+        .map((item) => (item.id === fromId ? { ...item, id: toId } : item))
     )
   }
 
@@ -206,9 +213,12 @@ function Workspace() {
             jobId: entry.jobId,
           }))
 
+          // Drop the temp row and any existing rows the server reused
+          // (same video already indexed in this notebook) before prepending.
+          const playlistSourceIds = new Set(playlistSources.map((s) => s.id))
           setSources((prev) => [
             ...playlistSources,
-            ...prev.filter((item) => item.id !== id),
+            ...prev.filter((item) => item.id !== id && !playlistSourceIds.has(item.id)),
           ])
           playlistSources.forEach((source) => {
             if (source.jobId) startIndexingPoll(source.id, source.jobId)
