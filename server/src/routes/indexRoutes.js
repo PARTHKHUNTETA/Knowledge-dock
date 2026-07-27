@@ -1,19 +1,11 @@
 import { Router } from "express";
-import { upload,uploadTranscript } from "../middleware/upload.js";
-import {
-  createIndexJob,
-  getIndexJob,
-  createIndexJobFromYoutube,
-  createIndexJobFromWeb,
-  createIndexJobFromTranscript,
-} from "../controllers/indexController.js";
+import { getIndexJob } from "../controllers/indexController.js";
 
 const router = Router();
 
-router.post("/", upload.single("file"), createIndexJob);
-router.post("/youtube", createIndexJobFromYoutube);
-router.post("/web", createIndexJobFromWeb);
-router.post("/transcript", uploadTranscript.single("file"), createIndexJobFromTranscript);
+// Job-id polling stays flat/unscoped — BullMQ job ids are already globally
+// unique, and the client learns the jobId from the notebook-scoped create
+// call under /notebooks/:notebookId/sources*.
 router.get("/:jobId", getIndexJob);
 
 export default router;

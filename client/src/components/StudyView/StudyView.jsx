@@ -5,68 +5,67 @@ import ActionButtons from './ActionButtons'
 import SourceViewer from './SourceViewer'
 import ChatInput from '../ChatInput/ChatInput'
 import Button from '../common/Button'
-import { submitQuery, getQueryJob } from '../../api/queryApi'
-import { pollJob } from '../../utils/pollJob'
+import { streamQuery } from '../../api/queryApi'
 
 let turnId = 1
 
-export default function StudyView({ sourceCount = 0 }) {
-  const [studyTopic, setStudyTopic] = useState('Untitled notebook')
-  const [draftTitle, setDraftTitle] = useState('Untitled notebook')
+export default function StudyView({
+  notebookId,
+  notebookTitle = 'Untitled notebook',
+  onRenameNotebook,
+  sourceCount = 0,
+  summarizeRequest,
+  onSummarizeRequestHandled,
+}) {
+  const [draftTitle, setDraftTitle] = useState(notebookTitle)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [turns, setTurns] = useState([])
   const [selectedSource, setSelectedSource] = useState(null)
   const viewingMode = 'grounded answers only'
-  const pollCancelsRef = useRef(new Map())
+  const streamCancelsRef = useRef(new Map())
 
   useEffect(() => {
     return () => {
-      pollCancelsRef.current.forEach((cancel) => cancel())
-      pollCancelsRef.current.clear()
+      streamCancelsRef.current.forEach((cancel) => cancel())
+      streamCancelsRef.current.clear()
     }
   }, [])
 
   const commitTitle = () => {
     const next = draftTitle.trim() || 'Untitled notebook'
-    setStudyTopic(next)
     setDraftTitle(next)
     setIsEditingTitle(false)
+    if (next !== notebookTitle) onRenameNotebook?.(next)
   }
 
-  const handleAsk = async (question) => {
+  const handleAsk = (question, { sourceId } = {}) => {
     const id = turnId++
-    setTurns((prev) => [...prev, { id, question, status: 'pending' }])
+    setTurns((prev) => [...prev, { id, question, status: 'pending', answer: '', sources: [] }])
 
-    try {
-      const { jobId } = await submitQuery(question)
-      const cancel = pollJob(getQueryJob, jobId, (job) => {
-        setTurns((prev) =>
-          prev.map((turn) => {
-            if (turn.id !== id) return turn
-            if (job.status === 'completed') {
-              return {
-                ...turn,
-                status: 'completed',
-                answer: job.result?.answer ?? '',
-                sources: job.result?.sources ?? [],
-              }
-            }
-            if (job.status === 'failed') {
-              return { ...turn, status: 'failed', error: job.error || 'Query failed' }
-            }
-            return turn
-          })
-        )
-      })
-      pollCancelsRef.current.set(id, cancel)
-    } catch (err) {
+    const updateTurn = (patch) => {
       setTurns((prev) =>
-        prev.map((turn) => (turn.id === id ? { ...turn, status: 'failed', error: err.message } : turn))
+        prev.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn))
       )
     }
+
+    const cancel = streamQuery(notebookId, question, sourceId, {
+      onSources: (sources) => updateTurn({ sources }),
+      onToken: (text) => {
+        setTurns((prev) =>
+          prev.map((turn) =>
+            turn.id === id
+              ? { ...turn, status: 'streaming', answer: (turn.answer || '') + text }
+              : turn
+          )
+        )
+      },
+      onDone: () => updateTurn({ status: 'completed' }),
+      onError: (err) => updateTurn({ status: 'failed', error: err.message }),
+    })
+    streamCancelsRef.current.set(id, cancel)
   }
 
-  const isAsking = turns.some((t) => t.status === 'pending')
+  const isAsking = turns.some((t) => t.status === 'pending' || t.status === 'streaming')
   const lastTurn = turns[turns.length - 1]
   const showStudyActions =
     sourceCount > 0 &&
@@ -77,6 +76,15 @@ export default function StudyView({ sourceCount = 0 }) {
     if (!action?.query || isAsking || sourceCount === 0) return
     handleAsk(action.query)
   }
+
+  // Triggered from the sidebar's per-source "Summarize" hover action, which
+  // lives outside this component — Workspace bridges the two.
+  useEffect(() => {
+    if (!summarizeRequest) return
+    handleAsk(`Summarize "${summarizeRequest.title}"`, { sourceId: summarizeRequest.sourceId })
+    onSummarizeRequestHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summarizeRequest])
 
   return (
     <div className="flex h-full">
@@ -99,7 +107,7 @@ export default function StudyView({ sourceCount = 0 }) {
                     commitTitle()
                   }
                   if (e.key === 'Escape') {
-                    setDraftTitle(studyTopic)
+                    setDraftTitle(notebookTitle)
                     setIsEditingTitle(false)
                   }
                 }}
@@ -110,12 +118,12 @@ export default function StudyView({ sourceCount = 0 }) {
               <h1
                 className="text-[17px] font-semibold text-text-primary tracking-[-0.2px] cursor-text rounded-lg px-2 py-0.5 -ml-2 hover:bg-white/[0.04] transition-colors truncate"
                 onClick={() => {
-                  setDraftTitle(studyTopic)
+                  setDraftTitle(notebookTitle)
                   setIsEditingTitle(true)
                 }}
                 title="Click to edit title"
               >
-                {studyTopic}
+                {notebookTitle}
               </h1>
             )}
             <p className="text-text-secondary text-sm font-mono text-[12px] text-white/40">

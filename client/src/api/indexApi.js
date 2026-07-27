@@ -1,46 +1,46 @@
 import { request } from './http'
 import { SOURCE_TYPES } from '../utils/constants'
 
-export function uploadFile(file) {
+export function uploadFile(notebookId, file) {
   const formData = new FormData()
   formData.append('file', file)
 
-  return request('/index', {
+  return request(`/notebooks/${notebookId}/sources`, {
     method: 'POST',
     body: formData,
   })
 }
 
-export function uploadTranscript(file, url) {
+export function uploadTranscript(notebookId, file, url) {
   const formData = new FormData()
   formData.append('file', file)
   if (url) formData.append('url', url)
 
-  return request('/index/transcript', {
+  return request(`/notebooks/${notebookId}/sources/transcript`, {
     method: 'POST',
     body: formData,
   })
 }
 
-export function indexYoutubeUrl(url) {
-  return request('/index/youtube', {
+export function indexYoutubeUrl(notebookId, url) {
+  return request(`/notebooks/${notebookId}/sources/youtube`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   })
 }
 
-export function indexWebUrl(url) {
-  return request('/index/web', {
+export function indexWebUrl(notebookId, url) {
+  return request(`/notebooks/${notebookId}/sources/web`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   })
 }
 
-export function indexUrlByType(type, url) {
-  if (type === SOURCE_TYPES.YOUTUBE) return indexYoutubeUrl(url)
-  if (type === SOURCE_TYPES.WEB) return indexWebUrl(url)
+export function indexUrlByType(notebookId, type, url) {
+  if (type === SOURCE_TYPES.YOUTUBE) return indexYoutubeUrl(notebookId, url)
+  if (type === SOURCE_TYPES.WEB) return indexWebUrl(notebookId, url)
   return Promise.reject(new Error(`Unsupported URL source type: ${type}`))
 }
 

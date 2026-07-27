@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { config } from "./config.js";
 import { qdrant, ensureCollection } from "./qdrant.js";
 import { embedTexts } from "./openai.js";
 import { extractText } from "./extractors/index.js";
+import { extractPdfPages } from "./extractors/pdf.js";
 import { scrapeWebPage } from "./extractors/web.js";
 import {
   extractYoutubeVideoId,
@@ -145,41 +147,84 @@ export function chunkTimedCues(
   return chunks;
 }
 
+/**
+ * Chunk a PDF's per-page text into ~chunkSize chunks tagged with the page
+ * they came from. Each page is chunked independently (via chunkText), so a
+ * chunk never spans two pages — a citation can always point at exactly one
+ * page. The tradeoff is that overlap doesn't carry across a page boundary
+ * the way it does within chunkText's single-string case; a sentence split
+ * across two pages will not be fully reunited in either chunk.
+ *
+ * @param {string[]} pages - pages[i] is the text of page i+1
+ * @returns {Array<{ text: string, pageNumber: number }>}
+ */
+export function chunkPdfPages(
+  pages,
+  chunkSize = config.chunking.chunkSize,
+  overlap = config.chunking.chunkOverlap
+) {
+  const chunks = [];
+  pages.forEach((pageText, i) => {
+    for (const text of chunkText(pageText, chunkSize, overlap)) {
+      chunks.push({ text, pageNumber: i + 1 });
+    }
+  });
+  return chunks;
+}
+
 async function upsertTextChunks({
   chunks,
   source,
   sourceType,
+  notebookId,
+  sourceId,
   url = null,
   videoId = null,
   timed = false,
+  paged = false,
+  file = null,
   onProgress,
 }) {
   const report = reporter(onProgress);
   const collection = await ensureCollection();
 
-  if (chunks.length === 0) {
+  const isObjectChunks = timed || paged;
+
+  // Drop near-empty fragments (stray page numbers, running titles/headers,
+  // blank PDF pages) before they ever reach embedding — they carry no
+  // retrievable signal and only dilute retrieval for every real chunk in
+  // the collection.
+  const usableChunks = chunks.filter((chunk) => {
+    const text = isObjectChunks ? chunk.text : chunk;
+    return (text ?? "").trim().length >= config.chunking.minChunkChars;
+  });
+
+  if (usableChunks.length === 0) {
     report(PROGRESS.DONE);
     return { chunks: 0, message: "No extractable text found", collection };
   }
 
-  const texts = timed ? chunks.map((c) => c.text) : chunks;
+  const texts = isObjectChunks ? usableChunks.map((c) => c.text) : usableChunks;
   const embedSpan = PROGRESS.EMBED_END - PROGRESS.CHUNKED;
   const vectors = await embedTexts(texts, {
     onProgress: (embedded, total) =>
       report(PROGRESS.CHUNKED + (total ? embedded / total : 1) * embedSpan),
   });
 
-  const points = chunks.map((chunk, i) => {
-    const text = timed ? chunk.text : chunk;
+  const points = usableChunks.map((chunk, i) => {
+    const text = isObjectChunks ? chunk.text : chunk;
     const payload = {
       text,
       source,
       sourceType,
       chunkIndex: i,
+      notebookId,
+      sourceId,
     };
 
     if (url) payload.url = url;
     if (videoId) payload.videoId = videoId;
+    if (file) payload.file = file;
 
     if (timed) {
       payload.startSec = chunk.startSec;
@@ -187,6 +232,10 @@ async function upsertTextChunks({
       payload.watchUrl = videoId
         ? youtubeWatchUrl(videoId, chunk.startSec)
         : url;
+    }
+
+    if (paged) {
+      payload.pageNumber = chunk.pageNumber;
     }
 
     return {
@@ -199,7 +248,7 @@ async function upsertTextChunks({
   await qdrant.upsert(collection, { wait: true, points });
   report(PROGRESS.DONE);
 
-  return { chunks: chunks.length, collection, source, sourceType, url };
+  return { chunks: usableChunks.length, collection, source, sourceType, url };
 }
 
 /**
@@ -210,10 +259,39 @@ export async function indexDocument({
   filePath,
   originalName,
   mimeType,
+  notebookId,
+  sourceId,
   onProgress,
 }) {
   const report = reporter(onProgress);
   report(PROGRESS.START);
+
+  // PDFs get page-aware chunking so a citation can point at (and a viewer can
+  // open) the exact page it came from; every other format falls back to the
+  // flat single-blob path since none of the other extractors preserve pages.
+  if (mimeType === "application/pdf") {
+    const { pages } = await extractPdfPages(filePath);
+    report(PROGRESS.EXTRACTED);
+
+    const chunks = chunkPdfPages(pages);
+    report(PROGRESS.CHUNKED);
+
+    if (chunks.length === 0) {
+      report(PROGRESS.DONE);
+      return { chunks: 0, message: "No extractable text found in document" };
+    }
+
+    return upsertTextChunks({
+      chunks,
+      source: originalName,
+      sourceType: "file",
+      notebookId,
+      sourceId,
+      paged: true,
+      file: path.basename(filePath),
+      onProgress,
+    });
+  }
 
   const text = await extractText(filePath, mimeType);
   report(PROGRESS.EXTRACTED);
@@ -230,6 +308,8 @@ export async function indexDocument({
     chunks,
     source: originalName,
     sourceType: "file",
+    notebookId,
+    sourceId,
     onProgress,
   });
 }
@@ -237,7 +317,7 @@ export async function indexDocument({
 /**
  * Index plain text from a scraped web page.
  */
-export async function indexWebUrl(url, { onProgress } = {}) {
+export async function indexWebUrl(url, { notebookId, sourceId, onProgress } = {}) {
   const report = reporter(onProgress);
   report(PROGRESS.START);
 
@@ -251,6 +331,8 @@ export async function indexWebUrl(url, { onProgress } = {}) {
     chunks,
     source: title,
     sourceType: "web",
+    notebookId,
+    sourceId,
     url,
     onProgress,
   });
@@ -259,7 +341,7 @@ export async function indexWebUrl(url, { onProgress } = {}) {
 /**
  * Index a YouTube video via its timed transcript.
  */
-export async function indexYoutubeUrl(url, { onProgress } = {}) {
+export async function indexYoutubeUrl(url, { notebookId, sourceId, onProgress } = {}) {
   const report = reporter(onProgress);
   report(PROGRESS.START);
 
@@ -273,6 +355,8 @@ export async function indexYoutubeUrl(url, { onProgress } = {}) {
     chunks,
     source: title,
     sourceType: "youtube",
+    notebookId,
+    sourceId,
     url: watchUrl,
     videoId,
     timed: true,
@@ -288,6 +372,8 @@ export async function indexTranscript({
   filePath,
   originalName,
   url = null,
+  notebookId,
+  sourceId,
   onProgress,
 }) {
   const report = reporter(onProgress);
@@ -316,6 +402,8 @@ export async function indexTranscript({
     chunks,
     source: originalName,
     sourceType: "transcript",
+    notebookId,
+    sourceId,
     url,
     videoId,
     timed: true,

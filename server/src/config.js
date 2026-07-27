@@ -40,6 +40,14 @@ function redisConnectionFromEnv() {
 
 export const config = {
   port: Number(process.env.PORT) || 8000,
+  // Local Docker default matches server/docker-compose.yml `postgres` service.
+  // Railway: set DATABASE_URL to the Postgres plugin connection string.
+  databaseUrl:
+    process.env.DATABASE_URL ||
+    "postgresql://knowledgedock:knowledgedock@127.0.0.1:5432/knowledgedock",
+  defaultUserEmail:
+    process.env.DEFAULT_USER_EMAIL || "local@knowledgedock.local",
+  defaultUserName: process.env.DEFAULT_USER_NAME || "Local User",
   redis: redisConnectionFromEnv(),
   qdrant: {
     url: process.env.QDRANT_URL || "http://127.0.0.1:6333",
@@ -51,11 +59,21 @@ export const config = {
     // text-embedding-3-small -> 1536 dims, text-embedding-3-large -> 3072 dims
     embeddingModel: process.env.EMBEDDING_MODEL || "text-embedding-3-small",
     embeddingDimensions: Number(process.env.EMBEDDING_DIMENSIONS) || 1536,
-    chatModel: process.env.CHAT_MODEL || "gpt-5.4",
+    chatModel: process.env.CHAT_MODEL || "gpt-4o",
+  },
+  youtube: {
+    // Required to expand playlist URLs into per-video indexing jobs.
+    apiKey: process.env.YOUTUBE_API_KEY || undefined,
+    // Hard cap so a huge playlist cannot flood the queue / OpenAI budget.
+    maxPlaylistVideos: Number(process.env.YOUTUBE_MAX_PLAYLIST_VIDEOS) || 50,
   },
   chunking: {
     chunkSize: Number(process.env.CHUNK_SIZE) || 800,
     chunkOverlap: Number(process.env.CHUNK_OVERLAP) || 200,
+    // Chunks shorter than this (stray page numbers, running titles/headers,
+    // near-empty PDF pages) carry no retrievable signal and get dropped
+    // before embedding rather than indexed as noise.
+    minChunkChars: Number(process.env.MIN_CHUNK_CHARS) || 40,
   },
   retrieval: {
     topK: Number(process.env.RETRIEVAL_TOP_K) || 10, // per-query candidates from Qdrant
@@ -76,13 +94,13 @@ export const config = {
     // 0.17-0.22 — squarely inside the 0.13-0.24 range of real matches for the
     // same query — so cosine similarity alone can't reliably separate
     // "irrelevant" from "relevant" here. That's a job for the LLM's own
-    // semantic judgment (see generateAnswer's usedChunkNumbers filtering),
+    // semantic judgment (see generateAnswerStream's citation filtering),
     // not a similarity cutoff; a real fix at this layer would need a
     // cross-encoder/reranker over (query, chunk) pairs, not a bigger number.
     minScore: Number(process.env.RETRIEVAL_MIN_SCORE) || 0.3,
   },
 };
 
-// Names of the BullMQ queues.
+// Name of the BullMQ indexing queue. Queries stream synchronously over SSE
+// (see controllers/queryController.js) and don't go through a queue.
 export const INDEXING_QUEUE = "file-indexing";
-export const QUERY_QUEUE = "query";

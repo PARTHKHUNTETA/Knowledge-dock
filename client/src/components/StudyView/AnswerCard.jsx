@@ -66,19 +66,23 @@ function groupSources(sources) {
 
 /**
  * Chips lead with the citation number so a [3] in the answer is findable in the
- * list below, then keep the timestamp/chunk detail that says *where* in the
- * source it is.
+ * list below, then keep the page/timestamp/chunk detail that says *where* in
+ * the source it is.
  */
 function chipLabel(source, index) {
   const n = source.citation != null ? `${source.citation}` : null
-  // A timestamp tells the reader where in the video the passage is. chunkIndex
-  // is an internal position in the embedding store and means nothing to them,
-  // so it only appears when there's no citation number to show instead.
-  const timestamp =
-    typeof source.startSec === 'number' ? formatTimestamp(source.startSec) : null
+  // A page or timestamp tells the reader exactly where in the source the
+  // passage is. chunkIndex is an internal position in the embedding store and
+  // means nothing to them, so it only appears when neither is available.
+  const where =
+    source.pageNumber != null
+      ? `p-${source.pageNumber}`
+      : typeof source.startSec === 'number'
+        ? formatTimestamp(source.startSec)
+        : null
 
-  if (n) return timestamp ? `${n} · ${timestamp}` : n
-  if (timestamp) return timestamp
+  if (n) return where ? `${n} · ${where}` : n
+  if (where) return where
   if (source.chunkIndex != null) return `chunk ${source.chunkIndex}`
   return `${index + 1}`
 }
@@ -103,7 +107,12 @@ export default function AnswerCard({
   selectedSource,
 }) {
   const [copied, setCopied] = useState(false)
+  // 'pending' = retrieval running, no text yet — show the thinking indicator.
+  // Once the first token arrives the caller flips status to 'streaming', so
+  // the partial answer renders immediately instead of waiting on 'completed'.
   const pending = status === 'pending'
+  const streaming = status === 'streaming'
+  const completed = status === 'completed'
   const failed = status === 'failed'
   const displaySources = sources?.length ? sortSourcesForDisplay(sources) : []
   const groupedSources = displaySources.length ? groupSources(displaySources) : []
@@ -123,11 +132,12 @@ export default function AnswerCard({
     return (n, key) => {
       const source = byCitation.get(n)
       if (!source) return null // unknown number stays literal text
+      const label = source.pageNumber != null ? `p-${source.pageNumber}` : n
       return (
         <CitationPill
           key={key}
           inline
-          label={n}
+          label={label}
           active={isSameSource(source, selectedSource)}
           onClick={() => onSelectSource?.(source)}
           title={source.text}
@@ -169,6 +179,13 @@ export default function AnswerCard({
             {!pending && !failed && (
               <>
                 <Markdown renderCitation={renderCitation}>{answer}</Markdown>
+                {streaming && (
+                  <span
+                    className="inline-block w-[7px] h-[13px] ml-0.5 align-text-bottom animate-pulse"
+                    style={{ background: '#a78bfa' }}
+                    aria-hidden="true"
+                  />
+                )}
                 {groupedSources.length > 0 && (
                   <div className="mt-4 space-y-3">
                     <p className="font-mono text-[11px] text-white/40 uppercase tracking-wide">
@@ -208,25 +225,27 @@ export default function AnswerCard({
                     ))}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-3 mt-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="inline-flex items-center gap-1.5"
-                    onClick={handleCopy}
-                    disabled={!answer?.trim()}
-                    aria-label={copied ? 'Answer copied' : 'Copy answer'}
-                  >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
-                    {copied ? 'Copied' : 'Copy'}
-                  </Button>
-                  <Button variant="ghost" size="sm">
-                    Save to note
-                  </Button>
-                  <Button variant="ghost" size="sm">
-                    Explain simpler
-                  </Button>
-                </div>
+                {completed && (
+                  <div className="flex flex-wrap gap-3 mt-4">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="inline-flex items-center gap-1.5"
+                      onClick={handleCopy}
+                      disabled={!answer?.trim()}
+                      aria-label={copied ? 'Answer copied' : 'Copy answer'}
+                    >
+                      {copied ? <Check size={14} /> : <Copy size={14} />}
+                      {copied ? 'Copied' : 'Copy'}
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      Save to note
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      Explain simpler
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </div>

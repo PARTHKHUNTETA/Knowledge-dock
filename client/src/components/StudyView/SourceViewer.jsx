@@ -1,4 +1,5 @@
 import { ExternalLink, X } from 'lucide-react'
+import { API_BASE_URL } from '../../api/http'
 
 function formatTimestamp(totalSec) {
   const sec = Math.max(0, Math.floor(Number(totalSec) || 0))
@@ -92,6 +93,44 @@ function DocumentPage({ source }) {
   )
 }
 
+/**
+ * The single cited page, rendered server-side to an image — not the whole
+ * PDF scrolled to a page, just that page, isolated. Only available when the
+ * server captured a page number for this chunk (see server/src/pdfPageRenderer.js)
+ * and kept the original upload on disk.
+ */
+function PdfPage({ source }) {
+  const src = `${API_BASE_URL}${source.pageImageUrl}`
+  return (
+    <img
+      key={src}
+      src={src}
+      alt={`${source.source ?? 'Document'} — page ${source.pageNumber}`}
+      className="w-full h-auto rounded-md"
+      style={{ boxShadow: '0 20px 50px -20px rgba(0,0,0,.7)' }}
+    />
+  )
+}
+
+/** The specific passage cited, shown alongside the real PDF page above it. */
+function CitedExcerpt({ source }) {
+  return (
+    <div className="w-full">
+      <p className="font-mono text-[10px] tracking-[.12em] uppercase text-text-tertiary">
+        Cited passage
+      </p>
+      <div
+        className="mt-2.5 rounded-[10px] px-3 py-2.5"
+        style={{ background: 'rgba(167,139,250,.12)', border: '1px solid rgba(167,139,250,.4)' }}
+      >
+        <p className="text-[12px] leading-[1.7] text-text-primary/80 whitespace-pre-wrap break-words">
+          {source.text}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 /** Timestamped excerpt card for video/caption sources. */
 function CitedMoment({ source }) {
   return (
@@ -133,6 +172,10 @@ export default function SourceViewer({ source, onClose }) {
     ? `https://www.youtube.com/embed/${videoId}?start=${startSec}&autoplay=1&rel=0`
     : null
   const openUrl = source.watchUrl || source.url
+  const hasRealPdfPage = Boolean(source.pageImageUrl)
+  const pdfOpenUrl = source.fileUrl
+    ? `${API_BASE_URL}${source.fileUrl}${source.pageNumber != null ? `#page=${source.pageNumber}` : ''}`
+    : null
 
   // Page-style presentation only makes sense for text documents.
   const showPage = !isYoutube && !isTranscript
@@ -140,9 +183,11 @@ export default function SourceViewer({ source, onClose }) {
   const locator =
     source.startSec != null
       ? formatTimestamp(source.startSec)
-      : source.chunkIndex != null
-        ? `chunk ${source.chunkIndex}`
-        : null
+      : source.pageNumber != null
+        ? `page ${source.pageNumber}`
+        : source.chunkIndex != null
+          ? `chunk ${source.chunkIndex}`
+          : null
 
   return (
     <aside
@@ -196,6 +241,18 @@ export default function SourceViewer({ source, onClose }) {
           </div>
         )}
 
+        {pdfOpenUrl && (
+          <a
+            href={pdfOpenUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start inline-flex items-center gap-1.5 text-[12px] text-primary-purple hover:text-white transition-colors"
+          >
+            <ExternalLink size={12} />
+            Open full PDF
+          </a>
+        )}
+
         {openUrl && (
           <a
             href={openUrl}
@@ -214,7 +271,16 @@ export default function SourceViewer({ source, onClose }) {
           </a>
         )}
 
-        {showPage ? <DocumentPage source={source} /> : <CitedMoment source={source} />}
+        {hasRealPdfPage ? (
+          <>
+            <PdfPage source={source} />
+            <CitedExcerpt source={source} />
+          </>
+        ) : showPage ? (
+          <DocumentPage source={source} />
+        ) : (
+          <CitedMoment source={source} />
+        )}
       </div>
 
       <footer

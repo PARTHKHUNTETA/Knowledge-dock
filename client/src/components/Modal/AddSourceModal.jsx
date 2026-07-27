@@ -37,7 +37,7 @@ function titleFromUrl(url) {
   }
 }
 
-export default function AddSourceModal({ onClose, onAddSource, items, onRetry }) {
+export default function AddSourceModal({ onClose, onAddSource, items, onRetry, sidebarOpen = true }) {
   const [selectedType, setSelectedType] = useState(SOURCE_TYPES.PDF)
   const [selectedFile, setSelectedFile] = useState(null)
   const [pastedText, setPastedText] = useState('')
@@ -135,7 +135,7 @@ export default function AddSourceModal({ onClose, onAddSource, items, onRetry })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center pl-sidebar p-8 animate-kd-fade"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-8 animate-kd-fade ${sidebarOpen ? 'pl-sidebar' : 'pl-12'}`}
       style={{
         background: 'rgba(8,9,11,.72)',
         backdropFilter: 'blur(4px)',

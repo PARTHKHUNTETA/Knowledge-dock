@@ -1,20 +1,24 @@
 import { Worker } from "bullmq";
 import { connection } from "./queue.js";
-import { INDEXING_QUEUE, QUERY_QUEUE } from "./config.js";
+import { INDEXING_QUEUE } from "./config.js";
+import { migrate } from "./db.js";
 import {
   indexDocument,
   indexWebUrl,
   indexYoutubeUrl,
   indexTranscript,
 } from "./indexer.js";
-import { answerQuery } from "./retriever.js";
+import * as store from "./store.js";
 
-// Worker that consumes indexing jobs enqueued by the /index routes and runs
-// file / web / youtube pipelines into Qdrant.
+await migrate();
+
+// Worker that consumes indexing jobs enqueued by the /notebooks/:notebookId/sources*
+// routes and runs file / web / youtube pipelines into Qdrant.
 const indexingWorker = new Worker(
   INDEXING_QUEUE,
   async (job) => {
-    const { sourceType, filePath, originalName, mimeType, url } = job.data;
+    const { sourceType, filePath, originalName, mimeType, url, notebookId, sourceId } =
+      job.data;
 
     // Surfaced to the client by GET /index/:jobId as `progress`. Fire-and-forget
     // with the rejection swallowed: a Redis hiccup while reporting a percentage
@@ -29,6 +33,8 @@ const indexingWorker = new Worker(
         filePath,
         originalName,
         mimeType,
+        notebookId,
+        sourceId,
         onProgress,
       });
       console.log(`   → ${result.chunks} chunk(s) indexed`);
@@ -37,14 +43,14 @@ const indexingWorker = new Worker(
 
     if (sourceType === "youtube" && url) {
       console.log(`📥 Indexing YouTube job ${job.id}: ${url}`);
-      const result = await indexYoutubeUrl(url, { onProgress });
+      const result = await indexYoutubeUrl(url, { notebookId, sourceId, onProgress });
       console.log(`   → ${result.chunks} chunk(s) indexed`);
       return result;
     }
 
     if (sourceType === "web" && url) {
       console.log(`📥 Indexing web job ${job.id}: ${url}`);
-      const result = await indexWebUrl(url, { onProgress });
+      const result = await indexWebUrl(url, { notebookId, sourceId, onProgress });
       console.log(`   → ${result.chunks} chunk(s) indexed`);
       return result;
     }
@@ -54,6 +60,8 @@ const indexingWorker = new Worker(
         filePath,
         originalName,
         url,
+        notebookId,
+        sourceId,
         onProgress,
       });
       console.log(`   → ${result.chunks} chunk(s) indexed`);
@@ -67,33 +75,32 @@ const indexingWorker = new Worker(
   { connection, concurrency: 2 }
 );
 
-// Worker that consumes query jobs enqueued by the /query route and runs the
-// RAG pipeline: embed query -> search Qdrant -> generate an answer.
-const queryWorker = new Worker(
-  QUERY_QUEUE,
-  async (job) => {
-    console.log(`🔎 Query job ${job.id}: ${JSON.stringify(job.data.query)}`);
-    const result = await answerQuery(job.data.query);
+// Queries are answered synchronously in the API process and streamed over
+// SSE (see controllers/queryController.js) — no query worker needed here.
 
-    console.log(result);
-    console.log(`   → answered using ${result.sources.length} chunk(s)`);
-    return result;
-  },
-  { connection, concurrency: 4 }
-);
-
-for (const [name, worker] of [
-  ["indexing", indexingWorker],
-  ["query", queryWorker],
-]) {
-  worker.on("completed", (job) =>
-    console.log(`✅ [${name}] job ${job.id} completed`)
-  );
-  worker.on("failed", (job, err) =>
-    console.error(`❌ [${name}] job ${job?.id} failed:`, err.message)
-  );
-}
+indexingWorker.on("completed", (job) => {
+  console.log(`✅ [indexing] job ${job.id} completed`);
+  const { sourceId } = job.data;
+  if (sourceId) {
+    const title = job.returnvalue?.source;
+    const chunks = job.returnvalue?.chunks;
+    store
+      .updateSource(sourceId, {
+        status: "indexed",
+        ...(title ? { title } : {}),
+        ...(typeof chunks === "number" ? { chunkCount: chunks } : {}),
+      })
+      .catch(() => {});
+  }
+});
+indexingWorker.on("failed", (job, err) => {
+  console.error(`❌ [indexing] job ${job?.id} failed:`, err.message);
+  const sourceId = job?.data?.sourceId;
+  if (sourceId) {
+    store.updateSource(sourceId, { status: "failed", error: err.message }).catch(() => {});
+  }
+});
 
 console.log(
-  `👷 Workers started (indexing + query). pid=${process.pid}. Waiting for jobs...`
+  `👷 Indexing worker started. pid=${process.pid}. Waiting for jobs...`
 );

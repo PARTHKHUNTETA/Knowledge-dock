@@ -33,5 +33,31 @@ export async function ensureCollection() {
     }
   }
 
+  for (const field_name of ["notebookId", "sourceId"]) {
+    try {
+      await qdrant.createPayloadIndex(name, { field_name, field_schema: "keyword" });
+    } catch {
+      // Index already exists (or a concurrent process just created it) — fine.
+    }
+  }
+
   return name;
+}
+
+/** Delete every chunk belonging to a single indexed source. */
+export async function deleteBySourceId(sourceId) {
+  const name = config.qdrant.collection;
+  await qdrant.delete(name, {
+    wait: true,
+    filter: { must: [{ key: "sourceId", match: { value: sourceId } }] },
+  });
+}
+
+/** Delete every chunk belonging to a notebook (used when deleting the notebook itself). */
+export async function deleteByNotebookId(notebookId) {
+  const name = config.qdrant.collection;
+  await qdrant.delete(name, {
+    wait: true,
+    filter: { must: [{ key: "notebookId", match: { value: notebookId } }] },
+  });
 }

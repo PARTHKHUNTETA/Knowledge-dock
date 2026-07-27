@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chat-rag-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: knowledgedock
+      POSTGRES_PASSWORD: knowledgedock
+      POSTGRES_DB: knowledgedock
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowledgedock -d knowledgedock"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   qdrant:
     image: qdrant/qdrant:latest
     container_name: chat-rag-qdrant
@@ -44,11 +62,14 @@ services:
     environment:
       PORT: "8000"
       OPENAI_API_KEY: ${OPENAI_API_KEY}
+      DATABASE_URL: postgresql://knowledgedock:knowledgedock@postgres:5432/knowledgedock
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       QDRANT_URL: http://qdrant:6333
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-documents}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      YOUTUBE_MAX_PLAYLIST_VIDEOS: ${YOUTUBE_MAX_PLAYLIST_VIDEOS:-50}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
       CHAT_MODEL: ${CHAT_MODEL:-gpt-4o}
@@ -60,10 +81,15 @@ services:
     volumes:
       - api_uploads:/app/uploads
     depends_on:
-      - redis
-      - qdrant
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      qdrant:
+        condition: service_started
 
 volumes:
+  postgres_data:
   qdrant_data:
   redis_data:
   redis_insight_data:

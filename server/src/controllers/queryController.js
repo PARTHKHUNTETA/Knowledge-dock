@@ -1,7 +1,14 @@
-import { enqueueQueryJob, queryQueue as queryJob } from "../queue.js";
+import * as store from "../store.js";
+import { streamAnswerQuery, streamSummarizeSource } from "../retriever.js";
 
-// --- POST /query : enqueue a RAG query job, return the job id to poll ---
-export async function createQueryJob(req, res) {
+function sseSend(res, event, data) {
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+// --- POST /notebooks/:notebookId/query : run the RAG pipeline (or single-
+// source summarize, when `sourceId` is given) and stream the answer back as
+// Server-Sent Events instead of enqueuing a job to poll. ---
+export async function streamQuery(req, res) {
   const query = req.body?.query;
   if (typeof query !== "string" || query.trim().length === 0) {
     return res
@@ -9,46 +16,72 @@ export async function createQueryJob(req, res) {
       .json({ error: "Body must include a non-empty 'query' string" });
   }
 
-  try {
-    const job = await enqueueQueryJob({ query: query.trim() });
-    return res.status(202).json({
-      message: "Query queued",
-      jobId: job.id,
-      poll: `/query/${job.id}`,
-    });
-  } catch (err) {
-    console.error("Failed to enqueue query job:", err);
-    return res.status(500).json({ error: "Failed to queue query" });
+  const notebookId = req.params.notebookId;
+  const notebook = await store.getNotebook(notebookId);
+  if (!notebook) {
+    return res.status(404).json({ error: "Notebook not found" });
   }
-}
 
-// --- GET /query/:id : poll for the status/result of a query job ---
-export async function getQueryJob(req, res) {
+  const sourceId = req.body?.sourceId;
+  if (sourceId != null) {
+    const source = await store.getSource(sourceId);
+    if (!source || source.notebookId !== notebookId) {
+      return res.status(404).json({ error: "Source not found" });
+    }
+  }
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+
+  // Aborts the in-flight OpenAI stream if the client disconnects (nav away,
+  // closed tab) instead of paying for tokens nobody will read.
+  const controller = new AbortController();
+  req.on("close", () => controller.abort());
+
+  const trimmedQuery = query.trim();
+
   try {
-    const job = await queryJob.getJob(req.params.id);
-    if (!job) {
-      return res.status(404).json({ error: "Job not found" });
-    }
+    sseSend(res, "status", { stage: "retrieving" });
 
-    const state = await job.getState();
+    const onSources = (sources) => sseSend(res, "sources", sources);
+    const onToken = (text) => sseSend(res, "token", { text });
 
-    if (state === "completed") {
-      return res.json({
-        jobId: job.id,
-        status: state,
-        result: job.returnvalue,
-      });
-    }
-    if (state === "failed") {
-      return res
-        .status(200)
-        .json({ jobId: job.id, status: state, error: job.failedReason });
-    }
+    const result = sourceId
+      ? await (async () => {
+          console.log(`📄 Summarize (streamed): source ${sourceId}`);
+          onSources([]);
+          sseSend(res, "status", { stage: "generating" });
+          return streamSummarizeSource(notebookId, sourceId, {
+            onToken,
+            signal: controller.signal,
+          });
+        })()
+      : await (async () => {
+          console.log(`🔎 Query (streamed): ${JSON.stringify(trimmedQuery)}`);
+          return streamAnswerQuery(trimmedQuery, notebookId, {
+            onSources: (sources) => {
+              onSources(sources);
+              sseSend(res, "status", { stage: "generating" });
+            },
+            onToken,
+            signal: controller.signal,
+          });
+        })();
 
-    // waiting | active | delayed | paused
-    return res.json({ jobId: job.id, status: state });
+    console.log(`   → answered using ${result.sources?.length ?? 0} chunk(s)`);
+    sseSend(res, "done", { answer: result.answer });
   } catch (err) {
-    console.error("Failed to fetch query job:", err);
-    return res.status(500).json({ error: "Failed to fetch job" });
+    if (controller.signal.aborted) {
+      // Client already gone — nothing to send.
+      return res.end();
+    }
+    console.error("Query stream failed:", err);
+    sseSend(res, "error", { message: err.message || "Query failed" });
+  } finally {
+    res.end();
   }
 }

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { supportedFileTypes,supportedTranscriptTypes,supportedTranscriptExtensions } from "../constants/utils.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.join(__dirname, "..", "..", "uploads");
+export const uploadDir = path.join(__dirname, "..", "..", "uploads");
 
 fs.mkdirSync(uploadDir, { recursive: true });
 

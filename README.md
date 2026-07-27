@@ -2,7 +2,7 @@
 
 A RAG (Retrieval-Augmented Generation) workspace. Drop in documents, web articles, YouTube videos or caption files, and ask questions across all of them — answers come back grounded in the indexed material with inline citations back to the exact chunk they came from.
 
-Ingestion and querying both run as background jobs, so large PDFs and long transcripts index with a real progress bar instead of a hung request.
+Ingestion runs as a background job, so large PDFs and long transcripts index with a real progress bar instead of a hung request. Querying runs synchronously and streams the answer back token-by-token over Server-Sent Events.
 
 ---
 
@@ -14,38 +14,39 @@ Ingestion and querying both run as background jobs, so large PDFs and long trans
 | --- | --- | --- |
 | Documents | `POST /index` | PDF, DOCX, DOC, XLSX, PPTX, RTF, EPUB, TXT, MD, CSV, JSON (25 MB cap) |
 | Web page | `POST /index/web` | Scraped with Cheerio |
-| YouTube | `POST /index/youtube` | Timed transcript → chunks keep timestamps and deep-link back to the video |
+| YouTube | `POST …/sources/youtube` | Single video, or playlist (`/playlist?list=…`) → one source/job per video (needs `YOUTUBE_API_KEY`) |
 | Captions | `POST /index/transcript` | `.vtt` / `.srt`, optional video URL for watch links (5 MB cap) |
 
-**Query** — `POST /query` runs a multi-stage retrieval pipeline rather than a single vector search:
+**Query** — `POST /notebooks/:notebookId/query` runs a multi-stage retrieval pipeline rather than a single vector search, then streams the answer back as it's generated:
 
 1. **Query expansion** — one structured-output call produces a *step-back* question (the broader concept behind the query), a *rewritten* query (typos fixed, keyword-rich, self-contained), and 3 *sub-queries* covering distinct facets.
 2. **HyDE** — the model writes a hypothetical source passage answering the question; embedding that answer often lands closer to the real chunks than embedding the bare question does.
 3. **Cross-lingual expansion** — the corpus is sampled to detect which scripts it's actually written in. If the corpus is (say) Devanagari and the question is English, the rewritten query, sub-queries, and a HyDE passage are also generated *in that language*, so the search vectors land in the same region of embedding space as the documents.
 4. **Search + fusion** — every variant is embedded in one batched call and searched in parallel against Qdrant, then the ranked lists are merged with **Reciprocal Rank Fusion**. Chunks that rank well across multiple variants bubble to the top.
 5. **Diversity cap** — the final `K` chunks are selected with a per-source limit so one dominant document can't crowd out every other relevant source.
-6. **Grounded answer** — the chat model answers using *only* the retrieved context and cites passages by number (`[3]`), which the UI renders as clickable citation pills.
+6. **Grounded, streamed answer** — the chat model answers using *only* the retrieved context and cites passages by number (`[3]`), which the UI renders as clickable citation pills. The completion streams over Server-Sent Events, so tokens appear in the UI as the model generates them instead of waiting for the full answer.
 
-Every stage degrades gracefully: a failed rewrite falls back to the original query, a failed variant search drops that list, and a failed answer generation falls back to returning raw excerpts.
+Every stage degrades gracefully: a failed rewrite falls back to the original query, a failed variant search drops that list, and a failed answer generation falls back to streaming raw excerpts instead of a generated answer.
 
 ---
 
 ## Architecture
 
 ```
-client (React + Vite)          server (Express)              workers (BullMQ)
-  ├─ Landing                     ├─ POST /index/*   ──enqueue──▶ indexing worker
-  └─ Workspace                   ├─ POST /query     ──enqueue──▶ query worker
-       ├─ Sidebar / sources      ├─ GET  /index/:id  ◀──poll         │
-       ├─ StudyView / answers    ├─ GET  /query/:id  ◀──poll         │
-       └─ ProcessingTray         └─ /admin/queues (Bull Board)       │
-                                                                     ▼
-                                                     extract → chunk → embed (OpenAI)
-                                                                     │
-                                            Redis (queues) ◀────┬────▶ Qdrant (vectors)
+client (React + Vite)          server (Express)              indexing worker (BullMQ)
+  ├─ Landing                     ├─ POST /index/*   ──enqueue──▶      │
+  └─ Workspace                   ├─ GET  /index/:id  ◀──poll          │
+       ├─ Sidebar / sources      ├─ POST /notebooks/:id/query         ▼
+       ├─ StudyView / answers    │        (SSE, answered inline)  extract → chunk → embed (OpenAI)
+       └─ ProcessingTray         └─ /admin/queues (Bull Board)        │
+                                                                       │
+                                            Redis (queue) ◀────┬───────┘
+                                                                ▼
+                                                          Qdrant (vectors)
+                                                          Postgres (notebooks/sources)
 ```
 
-The HTTP layer never does real work — it validates, enqueues, and returns `202` with a job id. The client polls `GET /index/:jobId` or `GET /query/:id` until the job settles.
+Indexing is the slow, long-running part (large PDFs, whole playlists), so it stays queued: the HTTP layer validates, enqueues, and returns `202` with a job id, and the client polls `GET /index/:jobId` until it settles. Querying doesn't need that — retrieval is a handful of seconds of LLM/vector-search calls, and the point of streaming is to make that wait feel instant. `POST /notebooks/:notebookId/query` runs the whole RAG pipeline in the request itself and streams the answer back over Server-Sent Events as tokens are generated.
 
 ### Stack
 
@@ -61,25 +62,27 @@ The HTTP layer never does real work — it validates, enqueues, and returns `202
 server/
   src/
     index.js            Express app, routes, Bull Board
-    worker.js           BullMQ workers (indexing + query)
-    queue.js            Queue definitions and enqueue helpers
-    config.js           Env-driven config, queue names
+    worker.js           BullMQ indexing worker
+    queue.js            Indexing queue definition + enqueue helper
+    config.js           Env-driven config, queue name
     indexer.js          Chunking + embed + upsert pipelines
-    retriever.js        Query expansion, HyDE, RRF, answer generation
+    retriever.js        Query expansion, HyDE, RRF, streamed answer generation
     qdrant.js           Qdrant client, collection bootstrap
     openai.js           Embedding + chat client, batched embeds
     extractors/         Per-format text extraction (pdf, docx, xlsx, epub, web, youtube, srt, …)
-    controllers/        Request validation + job enqueue/poll
-    routes/             /index and /query routers
+    controllers/        Request validation, job enqueue/poll (indexing), SSE query streaming
+    routes/             /index and /notebooks routers
     middleware/         Multer upload config, error handler
-  docker-compose.yml    Qdrant + Redis + RedisInsight
+    db.js / store.js    Postgres pool, notebook/source persistence
+    migrations/         SQL schema migrations, applied on boot
+  docker-compose.yml    Qdrant + Redis + Postgres
 
 client/
   src/
-    pages/              Landing, Workspace
+    pages/              Landing, NotebookList, Workspace
     components/         Sidebar, StudyView, ChatInput, ProcessingTray, Modal, common
-    api/                Thin fetch wrappers per endpoint
-    utils/              Job polling, source-type constants, study actions
+    api/                Thin fetch wrappers per endpoint (queryApi streams SSE)
+    utils/              Indexing-job polling, source-type constants, study actions
 ```
 
 ---
@@ -122,6 +125,7 @@ Every value is pre-filled with a working default except one — set `OPENAI_API_
 | `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | `text-embedding-3-small` / `1536` | Dimensions must match the model |
 | `CHAT_MODEL` | `gpt-4o` | Query expansion, HyDE, final answer |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `800` / `200` | Characters |
+| `MIN_CHUNK_CHARS` | `40` | Chunks shorter than this are dropped before embedding (stray page numbers, headers) |
 | `RETRIEVAL_TOP_K` | `20` | Candidates per query variant |
 | `RRF_K` | `40` | Reciprocal Rank Fusion constant |
 | `RETRIEVAL_FINAL_K` | `10` | Chunks kept after fusion |
@@ -227,16 +231,21 @@ Confirm `GET http://localhost:8000/health` → `{ "status": "ok" }`. Expose that
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Liveness check |
-| `POST` | `/index` | Upload a document (multipart, field `file`) |
-| `POST` | `/index/web` | `{ "url": "https://…" }` |
-| `POST` | `/index/youtube` | `{ "url": "https://youtube.com/watch?v=…" }` |
-| `POST` | `/index/transcript` | Multipart `file` (.vtt/.srt) + optional `url` |
-| `GET` | `/index/:jobId` | Job state, `progress` (0–100), result or error |
-| `POST` | `/query` | `{ "query": "…" }` → `202` with a job id |
-| `GET` | `/query/:id` | Answer, sources with citation numbers, and the expanded queries used |
-| `GET` | `/admin/queues` | Bull Board dashboard for both queues |
+| `POST` | `/notebooks` | `{ "title": "…" }` → create a notebook |
+| `GET` | `/notebooks` | List notebooks |
+| `PATCH` | `/notebooks/:id` | Rename a notebook |
+| `DELETE` | `/notebooks/:id` | Delete a notebook and its sources (Postgres row + Qdrant vectors) |
+| `GET` | `/notebooks/:id/sources` | List a notebook's sources and their indexing status |
+| `POST` | `/notebooks/:id/sources` | Upload a document (multipart, field `file`) → enqueues indexing |
+| `POST` | `/notebooks/:id/sources/web` | `{ "url": "https://…" }` |
+| `POST` | `/notebooks/:id/sources/youtube` | `{ "url": "https://youtube.com/watch?v=…" }` (video or playlist) |
+| `POST` | `/notebooks/:id/sources/transcript` | Multipart `file` (.vtt/.srt) + optional `url` |
+| `DELETE` | `/notebooks/:id/sources/:sourceId` | Remove a source (Postgres row + its Qdrant vectors) |
+| `GET` | `/index/:jobId` | Indexing job state, `progress` (0–100), result or error |
+| `POST` | `/notebooks/:id/query` | `{ "query": "…" }` (or `{ "sourceId": "…" }` to summarize one source) → **SSE stream**, not JSON |
+| `GET` | `/admin/queues` | Bull Board dashboard for the indexing queue |
 
-A completed query returns the answer plus, for each source chunk, its `citation` number, `source`, `sourceType`, `score`, `rrfScore`, `matchedBy` (which query variants surfaced it), and — for timed sources — `startSec` and a `watchUrl` that deep-links into the video.
+`POST /notebooks/:id/query` responds with `Content-Type: text/event-stream` and emits, in order: a `status` event (`{ stage: "retrieving" }`, then `{ stage: "generating" }`), a `sources` event with the full citation list (`citation` number, `source`, `sourceType`, `score`, `rrfScore`, `matchedBy`, and — for timed sources — `startSec`/`watchUrl`), a `token` event per answer chunk as the model generates it, and finally a `done` event with the complete answer (or an `error` event on failure). The connection stays open until the answer finishes; closing it client-side aborts the underlying OpenAI request.
 
 ---
 
@@ -248,9 +257,9 @@ A completed query returns the answer plus, for each source chunk, its `citation`
 | --- | --- |
 | `npm run dev` | Express API with nodemon |
 | `npm start` | Express API only |
-| `npm run start:all` | API + workers (production / Docker) |
-| `npm run worker` | BullMQ workers only |
-| `npm run services:up` / `services:down` | Docker Compose Redis + Qdrant (+ optional `api` profile) |
+| `npm run start:all` | API + indexing worker (production / Docker) |
+| `npm run worker` | BullMQ indexing worker only |
+| `npm run services:up` / `services:down` | Docker Compose Postgres + Redis + Qdrant (+ optional `api` profile) |
 
 **client**
 

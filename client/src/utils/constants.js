@@ -30,11 +30,11 @@ export const SOURCE_TYPE_INFO = {
   },
   [SOURCE_TYPES.YOUTUBE]: {
     label: 'YouTube',
-    description: 'paste URL',
+    description: 'video or playlist',
     glyph: 'YT',
     color: '#f87171',
     bg: 'rgba(239,68,68,.14)',
-    placeholder: 'Paste a YouTube URL…',
+    placeholder: 'Paste a YouTube video or playlist URL…',
   },
   [SOURCE_TYPES.WEB]: {
     label: 'Web',

@@ -30,6 +30,12 @@ function mapHitToSource(hit) {
     startSec,
     endSec,
     videoId,
+    pageNumber: typeof payload.pageNumber === "number" ? payload.pageNumber : null,
+    fileUrl: payload.file ? `/files/${payload.file}` : null,
+    pageImageUrl:
+      payload.file && typeof payload.pageNumber === "number"
+        ? `/pdf-pages/${payload.file}/${payload.pageNumber}`
+        : null,
   };
 }
 
@@ -74,7 +80,9 @@ function dominantScript(text) {
 
 // Sampling the collection on every query would add a Qdrant round trip to each
 // request to answer a question that changes only when documents are indexed.
-let corpusCache = { at: 0, value: null };
+// Keyed by notebookId since each notebook's corpus can be written in different
+// languages.
+const corpusCache = new Map();
 const CORPUS_TTL_MS = 5 * 60 * 1000;
 
 /**
@@ -91,15 +99,18 @@ const CORPUS_TTL_MS = 5 * 60 * 1000;
  * know which languages are present in meaningful volume, not to count them
  * exactly. Failures degrade to [] so retrieval keeps working monolingually.
  *
+ * @param {string} notebookId
  * @returns {Promise<Array<{ script: string, share: number, excerpt: string }>>}
  */
-async function corpusLanguages() {
-  if (corpusCache.value && Date.now() - corpusCache.at < CORPUS_TTL_MS) {
-    return corpusCache.value;
+async function corpusLanguages(notebookId) {
+  const cached = corpusCache.get(notebookId);
+  if (cached && Date.now() - cached.at < CORPUS_TTL_MS) {
+    return cached.value;
   }
 
   try {
     const { points } = await qdrant.scroll(config.qdrant.collection, {
+      filter: { must: [{ key: "notebookId", match: { value: notebookId } }] },
       limit: 512,
       with_payload: ["text"],
       with_vector: false,
@@ -131,7 +142,7 @@ async function corpusLanguages() {
           .sort((a, b) => b.share - a.share)
       : [];
 
-    corpusCache = { at: Date.now(), value };
+    corpusCache.set(notebookId, { at: Date.now(), value });
     return value;
   } catch (err) {
     console.error("   → corpus language sampling failed, staying monolingual:", err.message);
@@ -144,9 +155,9 @@ async function corpusLanguages() {
  * The query's script is excluded because the untranslated variants already
  * cover it. Capped so a many-language corpus can't fan out unboundedly.
  */
-async function foreignLanguageTargets(query) {
+async function foreignLanguageTargets(query, notebookId) {
   const queryScript = dominantScript(query);
-  const langs = await corpusLanguages();
+  const langs = await corpusLanguages(notebookId);
   return langs.filter((l) => l.script !== queryScript).slice(0, 2);
 }
 
@@ -417,10 +428,11 @@ export async function hydeDocuments(query, targets = []) {
  * The threshold is only applied when config.retrieval.minScore is set, so it
  * stays a no-op if the config field is absent.
  */
-async function searchByVector(vector) {
+async function searchByVector(vector, notebookId) {
   const { minScore } = config.retrieval;
   return qdrant.search(config.qdrant.collection, {
     vector,
+    filter: { must: [{ key: "notebookId", match: { value: notebookId } }] },
     limit: config.retrieval.topK,
     with_payload: true,
     ...(typeof minScore === "number" ? { score_threshold: minScore } : {}),
@@ -515,13 +527,14 @@ function selectDiverseTopK(fused, finalK, maxPerSource) {
  * of queryRewriting/hydeDocuments.
  *
  * @param {string} query
+ * @param {string} notebookId
  * @returns {Promise<{ queries: object, chunks: Array<{id, hit, source, bestScore, rrfScore, matchedBy: string[]}> }>}
  */
-export async function retrieveChunks(query) {
+export async function retrieveChunks(query, notebookId) {
   // 1. Work out which languages the corpus is written in, then generate the
   //    rewritten variants and HyDE passages in parallel. The language lookup is
   //    cached and has to resolve first, since both prompts are steered by it.
-  const targets = await foreignLanguageTargets(query);
+  const targets = await foreignLanguageTargets(query, notebookId);
   if (targets.length) {
     console.log(
       "   → corpus languages to also search in:",
@@ -561,7 +574,7 @@ export async function retrieveChunks(query) {
   const vectors = await embedTexts(labelled.map((q) => q.text));
   const resultsPerQuery = await Promise.all(
     vectors.map((v) =>
-      searchByVector(v).catch((err) => {
+      searchByVector(v, notebookId).catch((err) => {
         console.error("   → vector search failed for a variant, skipping it:", err.message);
         return [];
       })
@@ -598,13 +611,23 @@ export async function retrieveChunks(query) {
 }
 
 /**
- * RAG query pipeline: multi-query retrieve (rewrite + HyDE + RRF), then ask
- * the chat model to answer using only that retrieved context.
+ * RAG query pipeline: multi-query retrieve (rewrite + HyDE + RRF), then stream
+ * the chat model's answer token-by-token as it generates, using only that
+ * retrieved context.
+ *
+ * `onSources` fires once, right after retrieval settles and before any tokens
+ * are generated — the client gets citation metadata up front so inline [n]
+ * markers are resolvable the moment they stream in. `onToken` fires per
+ * text delta. `signal` aborts the underlying OpenAI stream if the caller
+ * (an HTTP response) goes away mid-generation.
+ *
  * @param {string} query
+ * @param {string} notebookId
+ * @param {{ onSources?: (sources: object[]) => void, onToken?: (text: string) => void, signal?: AbortSignal }} [handlers]
  */
-export async function answerQuery(query) {
+export async function streamAnswerQuery(query, notebookId, { onSources, onToken, signal } = {}) {
   // 1. Multi-query retrieval: rewrite / step-back / HyDE / sub-queries + RRF.
-  const { queries, chunks } = await retrieveChunks(query);
+  const { queries, chunks } = await retrieveChunks(query, notebookId);
 
   const sources = chunks.map((chunk, i) => {
     // mapHitToSource sets `score` from the raw vector similarity (hit.score);
@@ -629,25 +652,25 @@ export async function answerQuery(query) {
     );
   }
 
+  onSources?.(sources);
+
   if (sources.length === 0) {
-    return {
-      query,
-      answer: "I couldn't find anything relevant in the indexed documents.",
-      sources: [],
-      queries,
-    };
+    const answer = "I couldn't find anything relevant in the indexed documents.";
+    onToken?.(answer);
+    return { query, answer, sources: [], queries };
   }
 
-  // 2. Build context and generate a grounded answer.
+  // 2. Build context and stream a grounded answer.
   const context = sources
     .map((s) => `[${s.citation}] (source: ${s.source})\n${s.text}`)
     .join("\n\n");
 
   try {
-    return await generateAnswer(query, context, sources, queries);
+    return await generateAnswerStream(query, context, sources, queries, { onToken, signal });
   } catch (err) {
+    if (err.name === "APIUserAbortError" || signal?.aborted) throw err;
     console.error(
-      "   → answer generation failed, falling back to raw excerpts:",
+      "   → streamed answer generation failed, falling back to raw excerpts:",
       err.message
     );
     const fallback =
@@ -656,41 +679,158 @@ export async function answerQuery(query) {
         .slice(0, 3)
         .map((s) => `• (${s.source}) ${s.text.slice(0, 300)}`)
         .join("\n\n");
+    onToken?.(fallback);
     return { query, answer: fallback, sources, queries };
   }
 }
 
-async function generateAnswer(query, context, sources, queries) {
-  const completion = await openai.chat.completions.create({
-    model: config.openai.chatModel,
-    temperature: 0.2,
-    messages: [
-      {
-        role: "system",
-        content: [
-          "You are a question-answering assistant. Answer the user's question using ONLY the information in the provided context.",
-          "Rules:",
-          "- Base every claim strictly on the context. Do not use outside knowledge or make assumptions.",
-          '- If the context does not contain the answer, reply exactly: "I don\'t know based on the provided context."',
-          "- If the context is partially relevant, answer what you can and state what is missing.",
-          '- Be concise and factual. Do not add preamble like "Based on the context...".',
-          "- Quote or reference specific details from the context when relevant.",
-          "",
-          "Citations:",
-          "- Each context passage is labelled with a number, e.g. [3]. Cite the passage a statement came from by putting that marker at the end of the sentence or list item it supports.",
-          "- Use the exact bracket form [3]. For several passages, write them adjacently: [1][4]. Never write ranges like [1-3] or lists like [1, 4].",
-          "- Only cite numbers that appear in the context, and only for passages you actually used. Never invent a number.",
-          "- Cite the specific passages that support a claim rather than appending every number to every sentence.",
-        ].join("\n"),
-      },
-      {
-        role: "user",
-        content: `Context:\n"""\n${context}\n"""\n\nQuestion: ${query}`,
-      },
-    ],
-  });
+// Conservative vs GPT-4o's ~128k token context (roughly 4 chars/token) —
+// leaves headroom for the prompt and response. Most single sources (even a
+// 100+ page book) fit well under this; only truncated as a last resort.
+const SUMMARY_CHAR_BUDGET = 100_000;
 
-  const answer = completion.choices[0]?.message?.content?.trim() ?? "";
+/** Every chunk belonging to one source, in original document order. */
+async function fetchSourceChunks(notebookId, sourceId) {
+  const points = [];
+  let offset;
+  do {
+    const res = await qdrant.scroll(config.qdrant.collection, {
+      filter: {
+        must: [
+          { key: "notebookId", match: { value: notebookId } },
+          { key: "sourceId", match: { value: sourceId } },
+        ],
+      },
+      limit: 256,
+      offset,
+      with_payload: ["text", "chunkIndex", "source"],
+      with_vector: false,
+    });
+    points.push(...res.points);
+    offset = res.next_page_offset ?? undefined;
+  } while (offset != null);
 
-  return { query, answer, sources, queries };
+  points.sort((a, b) => (a.payload?.chunkIndex ?? 0) - (b.payload?.chunkIndex ?? 0));
+  return points;
+}
+
+/**
+ * Summarize one entire source, rather than answering a question about it.
+ * Deliberately skips the whole retrieveChunks/RRF pipeline — "summarize this"
+ * has no meaningful semantic-search match, so instead of a top-K retrieval
+ * this pulls every chunk of the source, in order, and hands the model the
+ * whole thing. No inline citations are produced (the whole source was the
+ * input, so per-passage attribution isn't meaningful the way it is for a
+ * targeted question). Streams the summary token-by-token like streamAnswerQuery.
+ *
+ * @param {string} notebookId
+ * @param {string} sourceId
+ * @param {{ onToken?: (text: string) => void, signal?: AbortSignal }} [handlers]
+ */
+export async function streamSummarizeSource(notebookId, sourceId, { onToken, signal } = {}) {
+  const points = await fetchSourceChunks(notebookId, sourceId);
+
+  if (points.length === 0) {
+    const answer = "This source hasn't finished indexing yet, or has no extractable text.";
+    onToken?.(answer);
+    return { answer, sources: [], queries: {} };
+  }
+
+  const sourceTitle = points[0].payload?.source ?? "this source";
+  let combined = points.map((p) => p.payload?.text ?? "").join("\n\n");
+  let truncated = false;
+  if (combined.length > SUMMARY_CHAR_BUDGET) {
+    combined = combined.slice(0, SUMMARY_CHAR_BUDGET);
+    truncated = true;
+  }
+
+  const stream = await openai.chat.completions.create(
+    {
+      model: config.openai.chatModel,
+      temperature: 0.2,
+      stream: true,
+      messages: [
+        {
+          role: "system",
+          content: [
+            "You summarize a single source document clearly and thoroughly.",
+            "Cover the main topics, structure, and key points. Use headings or bullet points where helpful.",
+            "Base the summary strictly on the provided text — do not add outside knowledge.",
+          ].join("\n"),
+        },
+        {
+          role: "user",
+          content:
+            `Source: ${sourceTitle}\n\n"""\n${combined}\n"""` +
+            (truncated
+              ? "\n\n(Note: this source was too long to include in full; the summary covers only the beginning of the document.)"
+              : ""),
+        },
+      ],
+    },
+    { signal }
+  );
+
+  let answer = "";
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content;
+    if (delta) {
+      answer += delta;
+      onToken?.(delta);
+    }
+  }
+
+  return { answer: answer.trim(), sources: [], queries: {} };
+}
+
+/**
+ * Stream the final grounded answer token-by-token via the OpenAI chat
+ * completions streaming API, forwarding each text delta to `onToken` as it
+ * arrives. `signal` lets the caller cancel the underlying request (e.g. the
+ * client disconnected) without waiting for it to finish.
+ */
+async function generateAnswerStream(query, context, sources, queries, { onToken, signal } = {}) {
+  const stream = await openai.chat.completions.create(
+    {
+      model: config.openai.chatModel,
+      temperature: 0.2,
+      stream: true,
+      messages: [
+        {
+          role: "system",
+          content: [
+            "You are a question-answering assistant. Answer the user's question using ONLY the information in the provided context.",
+            "Rules:",
+            "- Base every claim strictly on the context. Do not use outside knowledge or make assumptions.",
+            '- If the context does not contain the answer, reply exactly: "I don\'t know based on the provided context."',
+            "- If the context is partially relevant, answer what you can and state what is missing.",
+            '- Be concise and factual. Do not add preamble like "Based on the context...".',
+            "- Quote or reference specific details from the context when relevant.",
+            "",
+            "Citations:",
+            "- Each context passage is labelled with a number, e.g. [3]. Cite the passage a statement came from by putting that marker at the end of the sentence or list item it supports.",
+            "- Use the exact bracket form [3]. For several passages, write them adjacently: [1][4]. Never write ranges like [1-3] or lists like [1, 4].",
+            "- Only cite numbers that appear in the context, and only for passages you actually used. Never invent a number.",
+            "- Cite the specific passages that support a claim rather than appending every number to every sentence.",
+          ].join("\n"),
+        },
+        {
+          role: "user",
+          content: `Context:\n"""\n${context}\n"""\n\nQuestion: ${query}`,
+        },
+      ],
+    },
+    { signal }
+  );
+
+  let answer = "";
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content;
+    if (delta) {
+      answer += delta;
+      onToken?.(delta);
+    }
+  }
+
+  return { query, answer: answer.trim(), sources, queries };
 }
