@@ -270,11 +270,3 @@ Confirm `GET http://localhost:8000/health` → `{ "status": "ok" }`. Expose that
 | `npm run preview` | Serve the build |
 
 ---
-
-## Notes and current limitations
-
-- Sources live in client state only — there's no persistence layer for the source list, so a refresh clears the sidebar (the vectors stay in Qdrant).
-- There's no delete-source or clear-collection endpoint yet; re-indexing the same file adds duplicate chunks.
-- No auth — the API is intended for local use as-is.
-- Legacy `.xls` and `.ppt` are rejected with a message to re-save as `.xlsx`/`.pptx`; there's no reliable pure-JS extractor for them.
-- Uploaded files are kept on disk under `server/uploads/` after indexing.
